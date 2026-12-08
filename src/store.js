@@ -21,6 +21,7 @@ function deviceName(info) {
 
 const BLANK_WIFI = { status: 'UNKNOWN', ip: '', mac: '', reason: '', saveFail: false };
 const BLANK_SCAN = { status: 'OFF', ageMs: null, networks: [] };
+const BLANK_TX = { level: '', dbm: '' };
 
 export const state = reactive({
   supported: isSupported(),
@@ -30,6 +31,7 @@ export const state = reactive({
   uptimeMs: null,
   wifi: { ...BLANK_WIFI },
   scan: { ...BLANK_SCAN },
+  tx: { ...BLANK_TX },
   log: [],
 });
 
@@ -104,6 +106,7 @@ function onLine(raw) {
   if (!polled) log('rx', raw);
   if (tokens[1] === 'WIFI_CONNECT') applyWifi(tokens);
   if (tokens[1] === 'WIFI_SCAN') Object.assign(state.scan, parseScan(tokens));
+  if (tokens[1] === 'WIFI_TXPOWER') Object.assign(state.tx, { level: tokens[2], dbm: tokens[3] });
   requester?.handleEvent(tokens);
 }
 
@@ -121,6 +124,7 @@ function onClose(err) {
   state.uptimeMs = null;
   Object.assign(state.wifi, BLANK_WIFI);
   Object.assign(state.scan, BLANK_SCAN);
+  Object.assign(state.tx, BLANK_TX);
   if (err) state.error = err.message;
 }
 
@@ -166,6 +170,7 @@ export async function connect({ port = null } = {}) {
     if (state.link === 'offline') return;
     poll();
     poller = setInterval(poll, POLL_MS);
+    refreshTxPower(); // set-once state: read it here, and again after a change
   }, OPEN_SETTLE_MS);
 }
 
@@ -242,6 +247,23 @@ export async function stopScan() {
   scanning = false;
   Object.assign(state.scan, BLANK_SCAN);
   await command('WIFI_SCAN OFF');
+}
+
+/** Transmit power is saved in the board's flash, so it is read once, not polled. */
+export async function refreshTxPower() {
+  if (!requester) return;
+  try {
+    await requester.query('WIFI_TXPOWER');
+  } catch {
+    // A board that stopped answering is already reported by the heartbeat watchdog.
+  }
+}
+
+/** `MAX` or `LOW`. It applies to the next association, not to the link in progress. */
+export async function setTxPower(level) {
+  state.error = '';
+  await command(`WIFI_TXPOWER ${level}`);
+  await refreshTxPower();
 }
 
 /** One extra sweep now, whatever the mode. */

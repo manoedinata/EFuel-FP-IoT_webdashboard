@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { state, form, connectWifi, refreshWifi } from '../store.js';
+import { state, form, connectWifi, refreshWifi, setTxPower } from '../store.js';
 
 const password = ref('');
 
@@ -53,6 +53,36 @@ function submit() {
 
       <div v-if="state.wifi.saveFail" class="alert alert-warning py-2 mt-3 mb-0 small">
         Connected, but the network was not saved to flash. It will not come back after a reboot.
+      </div>
+
+      <div class="d-flex align-items-center gap-2 mt-3 small">
+        <span class="text-body-secondary">Range</span>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Transmit power">
+          <button
+            type="button"
+            class="btn"
+            :class="state.tx.level === 'LOW' ? 'btn-primary' : 'btn-outline-secondary'"
+            :disabled="offline"
+            @click="setTxPower('LOW')"
+          >
+            Normal
+          </button>
+          <button
+            type="button"
+            class="btn"
+            :class="state.tx.level === 'MAX' ? 'btn-primary' : 'btn-outline-secondary'"
+            :disabled="offline"
+            @click="setTxPower('MAX')"
+          >
+            Long
+          </button>
+        </div>
+        <span v-if="state.tx.dbm" class="font-monospace text-body-secondary"
+          >{{ state.tx.dbm }} dBm</span
+        >
+        <span class="text-body-secondary ms-auto d-none d-sm-inline">
+          Applies to the next connect.
+        </span>
       </div>
 
       <hr />

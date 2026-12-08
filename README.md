@@ -19,7 +19,13 @@ Firefox or Safari. The page must be served from `localhost` or over HTTPS.
 Close the PlatformIO serial monitor before connecting: only one program can hold the port.
 
 Today it covers `WIFI_CONNECT` with its `ACTION_RESP WIFI_CONNECT` state, `WIFI_SCAN` as a list of
-networks to pick from, and a box for sending any request by hand. `PUMP` has no card yet.
+networks to pick from, `WIFI_TXPOWER` as a Range switch, and a box for sending any request by
+hand. `PUMP` has no card yet.
+
+Range is `WIFI_TXPOWER LOW` (8.5 dBm) or `MAX` (19.5 dBm). The board keeps the choice in flash and
+applies it to the next association, so the switch says so; it is read once per connection instead
+of being polled. It raises transmit power only, so a network the board can barely hear stays out
+of reach on either setting.
 
 The WiFi page scans only while it is on screen: it sends `WIFI_SCAN ON` when the card appears and
 `WIFI_SCAN OFF` when it goes away, because every sweep briefly drops the board's own connection.
