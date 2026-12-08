@@ -17,8 +17,9 @@ describe('parseLine', () => {
     });
   });
 
-  it('marks boot output and blank lines', () => {
+  it('marks acks, boot output and blank lines', () => {
     expect(parseLine('EVENT HEARTBEAT 1234').kind).toBe('event');
+    expect(parseLine('ACTION_ACK PUMP OK').kind).toBe('ack');
     expect(parseLine('rst:0x1 (POWERON)').kind).toBe('other');
     expect(parseLine('  ')).toBeNull();
   });
@@ -45,12 +46,36 @@ describe('createRequester', () => {
     };
   };
 
-  it('writes an action request without waiting for a reply', async () => {
+  it('resolves an action request on its ack', async () => {
     const write = vi.fn().mockResolvedValue();
     const r = createRequester(write);
-    await r.send('PUMP ON');
+    const done = r.send('PUMP ON');
+    await Promise.resolve();
     expect(write).toHaveBeenCalledWith('PUMP ON\n');
+    r.handleAck(['ACTION_ACK', 'PUMP', 'OK']);
+    expect(await done).toEqual(['ACTION_ACK', 'PUMP', 'OK']);
     expect(r.busy).toBe(false);
+  });
+
+  it('rejects an action request the board refused', async () => {
+    const r = createRequester(vi.fn().mockResolvedValue());
+    const done = r.send('WIFI_SCAN MAYBE');
+    r.handleAck(['ACTION_ACK', 'WIFI_SCAN', 'ERROR']);
+    await expect(done).rejects.toThrow('the board rejected WIFI_SCAN');
+  });
+
+  it('names the request itself when the board knows no such word', async () => {
+    const r = createRequester(vi.fn().mockResolvedValue());
+    const done = r.send('PUMMP ON');
+    r.handleAck(['ACTION_ACK', 'UNKNOWN', 'ERROR']);
+    await expect(done).rejects.toThrow('the board rejected PUMMP');
+  });
+
+  it('rejects a query the board acked instead of answering', async () => {
+    const r = createRequester(vi.fn().mockResolvedValue());
+    const done = r.query('PUMPP');
+    r.handleAck(['ACTION_ACK', 'ACTION_RESP', 'ERROR']);
+    await expect(done).rejects.toThrow('the board does not know PUMPP');
   });
 
   it('resolves a query with the event for that action', async () => {

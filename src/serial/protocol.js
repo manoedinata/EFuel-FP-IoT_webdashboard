@@ -1,8 +1,9 @@
 // Implements UART command contract of the firmware repo. Update both together.
 //
-// The board is poll-driven: an action request (WIFI_CONNECT, WIFI_SCAN, PUMP) is
-// answered with nothing at all, and `ACTION_RESP <name>` is the only request that
-// gets a reply. Every line the board prints starts with EVENT.
+// The board is poll-driven. An action request (WIFI_CONNECT, WIFI_SCAN, PUMP)
+// answers one `ACTION_ACK <name> OK|ERROR` line and nothing else, so the outcome
+// of the action itself is read afterwards with `ACTION_RESP <name>`, which answers
+// an `EVENT` line. Every line the board prints starts with ACTION_ACK or EVENT.
 
 export const MAX_LINE = 128;
 
@@ -11,19 +12,21 @@ export function encode(value) {
   return String(value).replace(/%/g, '%25').replace(/ /g, '%20');
 }
 
+const KINDS = { EVENT: 'event', ACTION_ACK: 'ack' };
+
 /** `null` for a blank line. `kind: 'other'` is boot or debug output. */
 export function parseLine(line) {
   const text = line.trim();
   if (!text) return null;
   const tokens = text.split(/ +/);
-  return { kind: tokens[0] === 'EVENT' ? 'event' : 'other', tokens, text };
+  return { kind: KINDS[tokens[0]] ?? 'other', tokens, text };
 }
 
 /**
- * Writes requests and matches `ACTION_RESP <name>` to its `EVENT <name> ...` reply.
- * One query in flight at a time, because replies carry no request ID; action
- * commands are written straight out, since they are never answered.
- * `write` takes the line with its trailing newline.
+ * Writes requests and matches each one to its reply: an action request to its
+ * `ACTION_ACK`, an `ACTION_RESP <name>` to its `EVENT <name> ...` line. One request
+ * in flight at a time, because replies carry no request ID and only their order
+ * tells them apart. `write` takes the line with its trailing newline.
  */
 export function createRequester(
   write,
@@ -36,6 +39,23 @@ export function createRequester(
     return line.length + 1 > MAX_LINE
       ? new Error(`request is longer than ${MAX_LINE} characters`)
       : null;
+  }
+
+  function enqueue(job) {
+    const err = tooLong(job.line);
+    if (err) return Promise.reject(err);
+    return new Promise((resolve, reject) => {
+      queue.push({ ...job, resolve, reject });
+      pump();
+    });
+  }
+
+  /** Finishes the request at the head of the queue and starts the next one. */
+  function settle(decide) {
+    stopTimer();
+    const job = queue.shift();
+    decide(job.resolve, job.reject);
+    pump();
   }
 
   function stopTimer() {
@@ -67,33 +87,42 @@ export function createRequester(
       return queue.length > 0;
     },
 
-    /** An action request or a hand-typed line: written out, never awaited. */
+    /**
+     * An action request or a hand-typed line. Resolves with the tokens of its
+     * `ACTION_ACK` line, rejects when that ack says ERROR.
+     */
     send(line) {
-      const err = tooLong(line);
-      return err ? Promise.reject(err) : Promise.resolve(write(line + '\n'));
+      return enqueue({ line, wants: 'ack' });
     },
 
-    /** Asks for the state of one action. Resolves with the tokens of its reply. */
+    /** Asks for the state of one action. Resolves with the tokens of its `EVENT` reply. */
     query(name) {
-      const line = `ACTION_RESP ${name}`;
-      const err = tooLong(line);
-      if (err) return Promise.reject(err);
-      return new Promise((resolve, reject) => {
-        queue.push({ line, name, resolve, reject });
-        pump();
-      });
+      return enqueue({ line: `ACTION_RESP ${name}`, name, wants: 'event' });
     },
 
     /** Feed every `EVENT` line here, in order. */
     handleEvent(tokens) {
       const job = queue[0];
-      // Silence means the firmware does not know the name, so a reply for another
-      // action cannot be this query's answer.
-      if (!job || tokens[1] !== job.name) return;
-      stopTimer();
-      queue.shift();
-      job.resolve(tokens);
-      pump();
+      // A reply that names another action belongs to no request of ours.
+      if (!job || job.wants !== 'event' || tokens[1] !== job.name) return;
+      settle((resolve) => resolve(tokens));
+    },
+
+    /** Feed every `ACTION_ACK` line here, in order. */
+    handleAck(tokens) {
+      const job = queue[0];
+      if (!job) return;
+      if (job.wants === 'event') {
+        // Only an unknown name after ACTION_RESP is acked instead of answered.
+        settle((resolve, reject) => reject(new Error(`the board does not know ${job.name}`)));
+        return;
+      }
+      if (tokens[2] === 'OK') {
+        settle((resolve) => resolve(tokens));
+        return;
+      }
+      const what = tokens[1] === 'UNKNOWN' ? job.line.split(' ')[0] : tokens[1];
+      settle((resolve, reject) => reject(new Error(`the board rejected ${what}`)));
     },
 
     /** Drop everything in flight: port closed, or the board rebooted. */

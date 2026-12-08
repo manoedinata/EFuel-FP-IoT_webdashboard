@@ -21,10 +21,12 @@ Close the PlatformIO serial monitor before connecting: only one program can hold
 Today it covers `WIFI_CONNECT` plus its `ACTION_RESP WIFI_CONNECT` state, and a box for sending
 any request by hand. `PUMP` and `WIFI_SCAN` have no card yet.
 
-The board answers an action request with nothing at all, and pushes only `EVENT HEARTBEAT`, so the
-dashboard polls `ACTION_RESP WIFI_CONNECT` once a second while the port is open and shows that
-state. Those polls and their replies are kept out of the serial log, which would otherwise hold
-nothing else.
+An action request is answered with one `ACTION_ACK <name> OK|ERROR` line, which says only that the
+board accepted it; `ERROR` and silence both surface as an error in the UI. Whether the network came
+up is a separate question, and the board pushes only `EVENT HEARTBEAT`, so the dashboard polls
+`ACTION_RESP WIFI_CONNECT` once a second while the port is open and shows that state. Those polls
+and their replies are kept out of the serial log, which would otherwise hold nothing else; acks are
+logged.
 
 Pages: `#/` dashboard (empty), `#/wifi`, `#/serial`. The serial port stays open across pages,
 because the connection lives in `src/store.js`, not in a component. Add a page by adding a route

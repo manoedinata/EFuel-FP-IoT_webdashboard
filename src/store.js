@@ -58,6 +58,11 @@ function onLine(raw) {
   const line = parseLine(raw);
   if (!line) return;
   const { kind, tokens } = line;
+  if (kind === 'ack') {
+    log('rx', raw);
+    requester?.handleAck(tokens);
+    return;
+  }
   if (kind !== 'event') {
     log('rx', raw);
     return;
@@ -87,15 +92,19 @@ function onClose(err) {
   if (err) state.error = err.message;
 }
 
-/** Sends one line. Action requests are never answered, so there is nothing to await. */
+/** Sends one line and waits for its `ACTION_ACK`, which is all the board promises. */
 async function command(line) {
   if (!requester) {
     state.error = 'not connected';
     return;
   }
   log('tx', line);
+  const tokens = line.split(/ +/);
   try {
-    await requester.send(line);
+    // ACTION_RESP is answered with an EVENT line, every other request with an ack.
+    await (tokens.length === 2 && tokens[0] === 'ACTION_RESP'
+      ? requester.query(tokens[1])
+      : requester.send(line));
   } catch (err) {
     state.error = err.message;
   }
@@ -147,9 +156,8 @@ export async function connectWifi(ssid, password) {
   const line = ['WIFI_CONNECT', encode(ssid), password ? encode(password) : null]
     .filter(Boolean)
     .join(' ');
+  // The ack only says the attempt started; the card follows the polled state.
   await command(line);
-  // Nothing comes back from the request itself: a mistyped line looks exactly
-  // like one that worked, so the card follows the polled state instead.
   await refreshWifi();
 }
 
