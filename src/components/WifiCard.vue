@@ -9,15 +9,13 @@ const STATUS = {
   CONNECTED: { label: 'Connected', css: 'text-bg-success' },
   CONNECTING: { label: 'Connecting…', css: 'text-bg-warning' },
   DISCONNECTED: { label: 'Disconnected', css: 'text-bg-danger' },
-  FAIL_CONNECT: { label: 'Connect failed', css: 'text-bg-danger' },
-  LOST: { label: 'Connection lost', css: 'text-bg-danger' },
   NO_SAVED: { label: 'No saved network', css: 'text-bg-secondary' },
   UNKNOWN: { label: 'Unknown', css: 'text-bg-secondary' },
-  ERROR: { label: 'Rejected', css: 'text-bg-danger' },
 };
 
 const status = computed(() => STATUS[state.wifi.status] ?? STATUS.UNKNOWN);
 const offline = computed(() => state.link === 'offline' || state.link === 'opening');
+const connecting = computed(() => state.wifi.status === 'CONNECTING');
 
 function submit() {
   connectWifi(ssid.value, password.value);
@@ -32,7 +30,7 @@ function submit() {
       <span class="badge" :class="status.css">{{ status.label }}</span>
       <button
         class="btn btn-sm btn-outline-secondary ms-auto"
-        :disabled="offline || state.busy"
+        :disabled="offline"
         @click="refreshWifi"
       >
         Refresh
@@ -75,9 +73,9 @@ function submit() {
           />
         </div>
         <div class="col-12 col-sm-auto">
-          <button class="btn btn-primary btn-sm w-100" :disabled="offline || state.busy">
+          <button class="btn btn-primary btn-sm w-100" :disabled="offline || connecting">
             <span
-              v-if="state.busy"
+              v-if="connecting"
               class="spinner-border spinner-border-sm me-1"
               aria-hidden="true"
             ></span>
@@ -85,7 +83,11 @@ function submit() {
           </button>
         </div>
       </form>
-      <p class="form-text mb-0">The board saves this network and reconnects to it on every boot.</p>
+      <p class="form-text mb-0">
+        The board saves this network and reconnects to it on every boot. It answers a connect
+        request with nothing, so this card polls the state once a second; an attempt takes up to
+        16 s.
+      </p>
     </div>
   </div>
 </template>

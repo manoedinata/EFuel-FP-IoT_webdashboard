@@ -29,7 +29,7 @@ function time(at) {
   <div class="card">
     <div class="card-header d-flex align-items-center">
       <span class="fw-semibold">Serial log</span>
-      <span class="text-body-secondary small ms-2">heartbeats hidden</span>
+      <span class="text-body-secondary small ms-2">heartbeats and WiFi polling hidden</span>
       <button
         class="btn btn-sm btn-outline-secondary ms-auto"
         :disabled="!state.log.length"
@@ -57,7 +57,7 @@ function time(at) {
           spellcheck="false"
           autocomplete="off"
         />
-        <button class="btn btn-sm btn-outline-primary" :disabled="offline || state.busy">
+        <button class="btn btn-sm btn-outline-primary" :disabled="offline">
           Send
         </button>
       </form>

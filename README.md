@@ -11,13 +11,20 @@ npm test        # protocol unit tests
 npm run build   # static site in dist/
 ```
 
+Deployed at <https://efuel-dashboard.vercel.app> on every push to `main`.
+
 Needs a Chromium browser (Chrome, Edge), because the Web Serial API does not exist in
 Firefox or Safari. The page must be served from `localhost` or over HTTPS.
 
 Close the PlatformIO serial monitor before connecting: only one program can hold the port.
 
-Today it covers `STATUS WIFI`, `WIFI_CONNECT` and a box for sending any request by hand.
-`PUMP` has no card yet.
+Today it covers `WIFI_CONNECT` plus its `ACTION_RESP WIFI_CONNECT` state, and a box for sending
+any request by hand. `PUMP` and `WIFI_SCAN` have no card yet.
+
+The board answers an action request with nothing at all, and pushes only `EVENT HEARTBEAT`, so the
+dashboard polls `ACTION_RESP WIFI_CONNECT` once a second while the port is open and shows that
+state. Those polls and their replies are kept out of the serial log, which would otherwise hold
+nothing else.
 
 Pages: `#/` dashboard (empty), `#/wifi`, `#/serial`. The serial port stays open across pages,
 because the connection lives in `src/store.js`, not in a component. Add a page by adding a route

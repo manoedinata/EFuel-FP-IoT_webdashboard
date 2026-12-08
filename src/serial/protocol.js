@@ -1,4 +1,8 @@
 // Implements UART command contract of the firmware repo. Update both together.
+//
+// The board is poll-driven: an action request (WIFI_CONNECT, WIFI_SCAN, PUMP) is
+// answered with nothing at all, and `ACTION_RESP <name>` is the only request that
+// gets a reply. Every line the board prints starts with EVENT.
 
 export const MAX_LINE = 128;
 
@@ -12,31 +16,27 @@ export function parseLine(line) {
   const text = line.trim();
   if (!text) return null;
   const tokens = text.split(/ +/);
-  const kind =
-    tokens[0] === 'ACTION_RESP' ? 'resp' : tokens[0] === 'EVENT' ? 'event' : 'other';
-  return { kind, tokens, text };
-}
-
-function isConnecting(tokens) {
-  return tokens[1] === 'WIFI' && tokens[2] === 'CONNECTING';
-}
-
-/** Reply timeout and which reply ends the request. */
-export function requestSpec(line) {
-  if (line.split(' ')[0] === 'WIFI_CONNECT') {
-    // `ACTION_RESP WIFI CONNECTING` is interim; the result follows within 15 s.
-    return { timeoutMs: 16000, isFinal: (tokens) => !isConnecting(tokens) };
-  }
-  return { timeoutMs: 2000, isFinal: () => true };
+  return { kind: tokens[0] === 'EVENT' ? 'event' : 'other', tokens, text };
 }
 
 /**
- * One request in flight at a time, because replies carry no request ID.
+ * Writes requests and matches `ACTION_RESP <name>` to its `EVENT <name> ...` reply.
+ * One query in flight at a time, because replies carry no request ID; action
+ * commands are written straight out, since they are never answered.
  * `write` takes the line with its trailing newline.
  */
-export function createRequester(write, { setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
+export function createRequester(
+  write,
+  { timeoutMs = 1000, setTimer = setTimeout, clearTimer = clearTimeout } = {},
+) {
   const queue = [];
   let timer = null;
+
+  function tooLong(line) {
+    return line.length + 1 > MAX_LINE
+      ? new Error(`request is longer than ${MAX_LINE} characters`)
+      : null;
+  }
 
   function stopTimer() {
     if (timer !== null) clearTimer(timer);
@@ -50,7 +50,7 @@ export function createRequester(write, { setTimer = setTimeout, clearTimer = cle
       timer = null;
       queue.shift().reject(new Error(`timeout waiting for a reply to ${job.line}`));
       pump();
-    }, job.spec.timeoutMs);
+    }, timeoutMs);
     Promise.resolve()
       .then(() => write(job.line + '\n'))
       .catch((err) => {
@@ -67,21 +67,29 @@ export function createRequester(write, { setTimer = setTimeout, clearTimer = cle
       return queue.length > 0;
     },
 
-    /** Resolves with the tokens of the final reply. */
+    /** An action request or a hand-typed line: written out, never awaited. */
     send(line) {
-      if (line.length + 1 > MAX_LINE) {
-        return Promise.reject(new Error(`request is longer than ${MAX_LINE} characters`));
-      }
+      const err = tooLong(line);
+      return err ? Promise.reject(err) : Promise.resolve(write(line + '\n'));
+    },
+
+    /** Asks for the state of one action. Resolves with the tokens of its reply. */
+    query(name) {
+      const line = `ACTION_RESP ${name}`;
+      const err = tooLong(line);
+      if (err) return Promise.reject(err);
       return new Promise((resolve, reject) => {
-        queue.push({ line, spec: requestSpec(line), resolve, reject });
+        queue.push({ line, name, resolve, reject });
         pump();
       });
     },
 
-    /** Feed every `ACTION_RESP` line here, in order. */
-    handleResp(tokens) {
+    /** Feed every `EVENT` line here, in order. */
+    handleEvent(tokens) {
       const job = queue[0];
-      if (!job || !job.spec.isFinal(tokens)) return;
+      // Silence means the firmware does not know the name, so a reply for another
+      // action cannot be this query's answer.
+      if (!job || tokens[1] !== job.name) return;
       stopTimer();
       queue.shift();
       job.resolve(tokens);

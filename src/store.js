@@ -5,20 +5,23 @@ import { createRequester, parseLine, encode } from './serial/protocol.js';
 const LOG_LIMIT = 500;
 const BEAT_TIMEOUT_MS = 1500; // 3 missed beats
 const OPEN_SETTLE_MS = 2000; // opening the port can reset the board
+const POLL_MS = 1000; // the board pushes no WiFi state, so ask for it
+
+const BLANK_WIFI = { status: 'UNKNOWN', ip: '', mac: '', reason: '', saveFail: false };
 
 export const state = reactive({
   supported: isSupported(),
   link: 'offline', // offline | opening | online | stale
   error: '',
   uptimeMs: null,
-  wifi: { status: 'UNKNOWN', ip: '', mac: '', reason: '', saveFail: false },
-  busy: false,
+  wifi: { ...BLANK_WIFI },
   log: [],
 });
 
 let link = null; // { write, close }
 let requester = null;
 let watchdog = null;
+let poller = null;
 let lastBeatAt = 0;
 
 function log(dir, text) {
@@ -26,18 +29,16 @@ function log(dir, text) {
   if (state.log.length > LOG_LIMIT) state.log.splice(0, state.log.length - LOG_LIMIT);
 }
 
+/** `EVENT WIFI_CONNECT <status> [fields]`, the reply to `ACTION_RESP WIFI_CONNECT`. */
 function applyWifi(tokens) {
   const w = state.wifi;
   const status = tokens[2];
-  if (status === 'SAVE_FAIL') {
-    w.saveFail = true;
-    return;
-  }
   w.status = status;
   w.ip = status === 'CONNECTED' ? tokens[3] || '' : '';
   w.mac = status === 'CONNECTED' ? tokens[4] || '' : '';
-  w.reason = status === 'CONNECTED' || status === 'CONNECTING' ? '' : tokens[3] || '';
-  if (status === 'CONNECTING') w.saveFail = false;
+  w.reason = status === 'DISCONNECTED' ? tokens[3] || '' : '';
+  // The trailing token stays on the line until the next WIFI_CONNECT.
+  w.saveFail = tokens.includes('SAVE_FAIL');
 }
 
 function onHeartbeat(uptimeMs) {
@@ -45,10 +46,10 @@ function onHeartbeat(uptimeMs) {
   const previous = state.uptimeMs;
   state.uptimeMs = uptimeMs;
   if (state.link === 'stale') state.link = 'online';
-  // A smaller uptime means the board rebooted, so any request in flight is lost.
+  // A smaller uptime means the board rebooted, so any query in flight is lost.
   if (previous !== null && uptimeMs < previous) {
     requester?.reset('the board rebooted');
-    state.wifi = { status: 'UNKNOWN', ip: '', mac: '', reason: '', saveFail: false };
+    Object.assign(state.wifi, BLANK_WIFI);
     refreshWifi();
   }
 }
@@ -57,39 +58,46 @@ function onLine(raw) {
   const line = parseLine(raw);
   if (!line) return;
   const { kind, tokens } = line;
-  // Heartbeats arrive twice a second and would push every other line out of the log.
-  if (kind === 'event' && tokens[1] === 'HEARTBEAT') {
+  if (kind !== 'event') {
+    log('rx', raw);
+    return;
+  }
+  // Heartbeats arrive twice a second and polling answers once; both would push
+  // every hand-typed line out of the log.
+  if (tokens[1] === 'HEARTBEAT') {
     onHeartbeat(Number(tokens[2]));
     return;
   }
-  log('rx', raw);
-  if (tokens[1] === 'WIFI' && (kind === 'resp' || kind === 'event')) applyWifi(tokens);
-  if (kind === 'resp') {
-    requester.handleResp(tokens);
-    state.busy = requester.busy;
-  }
+  if (tokens[1] !== 'WIFI_CONNECT') log('rx', raw);
+  if (tokens[1] === 'WIFI_CONNECT') applyWifi(tokens);
+  requester?.handleEvent(tokens);
 }
 
 function onClose(err) {
   if (watchdog) clearInterval(watchdog);
+  if (poller) clearInterval(poller);
   watchdog = null;
+  poller = null;
   requester?.reset('the port was closed');
   requester = null;
   link = null;
   state.link = 'offline';
-  state.busy = false;
   state.uptimeMs = null;
+  Object.assign(state.wifi, BLANK_WIFI);
   if (err) state.error = err.message;
 }
 
-async function request(line) {
-  if (!requester) throw new Error('not connected');
+/** Sends one line. Action requests are never answered, so there is nothing to await. */
+async function command(line) {
+  if (!requester) {
+    state.error = 'not connected';
+    return;
+  }
   log('tx', line);
-  state.busy = true;
   try {
-    return await requester.send(line);
-  } finally {
-    state.busy = requester?.busy ?? false;
+    await requester.send(line);
+  } catch (err) {
+    state.error = err.message;
   }
 }
 
@@ -112,7 +120,9 @@ export async function connect() {
     if (state.link === 'online' && Date.now() - lastBeatAt > BEAT_TIMEOUT_MS) state.link = 'stale';
   }, 500);
   setTimeout(() => {
-    if (state.link !== 'offline') refreshWifi();
+    if (state.link === 'offline') return;
+    refreshWifi();
+    poller = setInterval(refreshWifi, POLL_MS);
   }, OPEN_SETTLE_MS);
 }
 
@@ -122,11 +132,13 @@ export async function disconnect() {
   await open.close();
 }
 
+/** Asks for the WiFi state. The reply is applied in `onLine`. */
 export async function refreshWifi() {
+  if (!requester || requester.busy) return;
   try {
-    await request('STATUS WIFI');
-  } catch (err) {
-    state.error = err.message;
+    await requester.query('WIFI_CONNECT');
+  } catch {
+    // A board that stopped answering is already reported by the heartbeat watchdog.
   }
 }
 
@@ -135,13 +147,10 @@ export async function connectWifi(ssid, password) {
   const line = ['WIFI_CONNECT', encode(ssid), password ? encode(password) : null]
     .filter(Boolean)
     .join(' ');
-  try {
-    await request(line);
-  } catch (err) {
-    state.error = err.message;
-    // No result line inside 16 s: resync instead of guessing.
-    await refreshWifi();
-  }
+  await command(line);
+  // Nothing comes back from the request itself: a mistyped line looks exactly
+  // like one that worked, so the card follows the polled state instead.
+  await refreshWifi();
 }
 
 /** The manual command box: send one line as typed. */
@@ -149,9 +158,5 @@ export async function sendRaw(line) {
   const text = line.trim();
   if (!text) return;
   state.error = '';
-  try {
-    await request(text);
-  } catch (err) {
-    state.error = err.message;
-  }
+  await command(text);
 }
