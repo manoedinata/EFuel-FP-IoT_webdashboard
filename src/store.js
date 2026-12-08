@@ -8,6 +8,16 @@ const OPEN_SETTLE_MS = 2000; // opening the port can reset the board
 const POLL_MS = 1000; // the board pushes no WiFi state, so ask for it
 // Which port was open when the page was last left, so a reload can take it back.
 const LAST_PORT_KEY = 'efuel.lastPort';
+// The C3's USB Serial/JTAG peripheral: its descriptors are fixed in silicon, so the
+// board can only be named here. Anything else keeps its ids, to not mislabel it.
+const DEVICE_NAMES = { '303a:1001': 'EFuel-ESP32' };
+
+function deviceName(info) {
+  if (!info?.usbVendorId) return 'Serial device';
+  const hex = (n) => n.toString(16).padStart(4, '0');
+  const id = `${hex(info.usbVendorId)}:${hex(info.usbProductId)}`;
+  return DEVICE_NAMES[id] ?? id;
+}
 
 const BLANK_WIFI = { status: 'UNKNOWN', ip: '', mac: '', reason: '', saveFail: false };
 const BLANK_SCAN = { status: 'OFF', ageMs: null, networks: [] };
@@ -15,6 +25,7 @@ const BLANK_SCAN = { status: 'OFF', ageMs: null, networks: [] };
 export const state = reactive({
   supported: isSupported(),
   link: 'offline', // offline | opening | online | stale
+  device: '',
   error: '',
   uptimeMs: null,
   wifi: { ...BLANK_WIFI },
@@ -106,6 +117,7 @@ function onClose(err) {
   link = null;
   scanning = false;
   state.link = 'offline';
+  state.device = '';
   state.uptimeMs = null;
   Object.assign(state.wifi, BLANK_WIFI);
   Object.assign(state.scan, BLANK_SCAN);
@@ -143,6 +155,7 @@ export async function connect({ port = null } = {}) {
     return;
   }
   localStorage.setItem(LAST_PORT_KEY, JSON.stringify(link.info ?? {}));
+  state.device = deviceName(link.info);
   requester = createRequester(link.write);
   lastBeatAt = Date.now();
   state.link = 'online';

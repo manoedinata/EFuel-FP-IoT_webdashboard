@@ -33,6 +33,11 @@ up is a separate question, and the board pushes only `EVENT HEARTBEAT`, so the d
 and their replies are kept out of the serial log, which would otherwise hold nothing else; acks are
 logged.
 
+The board is shown as `EFuel-ESP32`, matched on `303a:1001` from `port.getInfo()`. Those USB
+descriptors are fixed in the C3's silicon, so the browser's own port picker calls it
+“USB JTAG/serial debug unit”; the page says so while no port is open. Any other adapter keeps its
+raw `vendor:product` ids rather than being mislabelled.
+
 Reloading the page takes the port back without the picker, because the browser remembers which
 ports this origin may open; pressing Disconnect clears that, and so does opening the page on
 another origin. The first connection always needs a click.

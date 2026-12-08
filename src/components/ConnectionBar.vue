@@ -20,6 +20,9 @@ const uptime = computed(() => {
 </script>
 
 <template>
+  <span v-if="state.device" class="small text-body-secondary d-none d-lg-inline">{{
+    state.device
+  }}</span>
   <span v-if="uptime" class="font-monospace text-body-secondary small d-none d-md-inline"
     >up {{ uptime }}</span
   >
