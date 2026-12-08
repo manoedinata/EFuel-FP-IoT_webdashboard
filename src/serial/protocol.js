@@ -14,6 +14,42 @@ export function encode(value) {
 
 const KINDS = { EVENT: 'event', ACTION_ACK: 'ack' };
 
+/**
+ * Undo `encode` on a reply field. An invalid escape such as `100%` or `%zz` is kept
+ * literally, as the contract says; a run of escapes is decoded together, so a
+ * multi-byte character survives.
+ */
+export function decode(value) {
+  return String(value).replace(/(?:%[0-9A-Fa-f]{2})+/g, (run) => {
+    try {
+      return decodeURIComponent(run);
+    } catch {
+      return run;
+    }
+  });
+}
+
+/**
+ * Reads `EVENT WIFI_SCAN <status> ...`. For RESULT the rest is `<count> <age_ms>`
+ * and then `<count>` groups of `<ssid> <rssi> <auth>`; nothing follows the list.
+ */
+export function parseScan(tokens) {
+  const status = tokens[2] ?? 'OFF';
+  if (status !== 'RESULT') return { status, ageMs: null, networks: [] };
+  const count = Number(tokens[3]);
+  const networks = [];
+  for (let i = 0; i < count; i++) {
+    const at = 4 + 1 + i * 3; // past <count> and <age_ms>
+    if (tokens[at] === undefined) break; // a short line: keep what did arrive
+    networks.push({
+      ssid: decode(tokens[at]),
+      rssi: Number(tokens[at + 1]),
+      auth: tokens[at + 2] ?? 'UNKNOWN',
+    });
+  }
+  return { status, ageMs: Number(tokens[4]), networks };
+}
+
 /** `null` for a blank line. `kind: 'other'` is boot or debug output. */
 export function parseLine(line) {
   const text = line.trim();

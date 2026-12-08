@@ -1,8 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { state, connectWifi, refreshWifi } from '../store.js';
+import { state, form, connectWifi, refreshWifi } from '../store.js';
 
-const ssid = ref('');
 const password = ref('');
 
 const STATUS = {
@@ -16,10 +15,12 @@ const STATUS = {
 const status = computed(() => STATUS[state.wifi.status] ?? STATUS.UNKNOWN);
 const offline = computed(() => state.link === 'offline' || state.link === 'opening');
 const connecting = computed(() => state.wifi.status === 'CONNECTING');
+// An open network takes no password at all, which is not the same as an empty one.
+const open = computed(() => form.auth === 'OPEN');
 
 function submit() {
-  connectWifi(ssid.value, password.value);
-  password.value = '';
+  connectWifi(form.ssid, open.value ? '' : password.value);
+  password.value = ''; // the board keeps it in its own flash; this page keeps nothing
 }
 </script>
 
@@ -59,9 +60,15 @@ function submit() {
       <form class="row g-2 align-items-end" @submit.prevent="submit">
         <div class="col-12 col-sm">
           <label class="form-label small mb-1" for="ssid">SSID</label>
-          <input id="ssid" v-model="ssid" class="form-control form-control-sm" required />
+          <input
+            id="ssid"
+            v-model="form.ssid"
+            class="form-control form-control-sm"
+            required
+            @input="form.auth = ''"
+          />
         </div>
-        <div class="col-12 col-sm">
+        <div v-if="!open" class="col-12 col-sm">
           <label class="form-label small mb-1" for="password">Password</label>
           <input
             id="password"
@@ -71,6 +78,9 @@ function submit() {
             placeholder="leave empty if open"
             autocomplete="off"
           />
+        </div>
+        <div v-else class="col-12 col-sm align-self-center">
+          <p class="form-text mb-0">Open network: no password is sent.</p>
         </div>
         <div class="col-12 col-sm-auto">
           <button class="btn btn-primary btn-sm w-100" :disabled="offline || connecting">

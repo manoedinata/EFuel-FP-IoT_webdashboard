@@ -4,15 +4,21 @@ export function isSupported() {
   return typeof navigator !== 'undefined' && 'serial' in navigator;
 }
 
+/** Ports this origin may already open: the user picked them in an earlier visit. */
+export async function grantedPorts() {
+  return isSupported() ? navigator.serial.getPorts() : [];
+}
+
 /**
- * Asks the user for a port, opens it and reads lines until `close()` or unplug.
- * Returns `{ write, close }`. `onLine` gets one line without its line end,
- * `onClose(err)` fires once when reading stops.
+ * Opens a port and reads lines until `close()` or unplug. Without `port` the user
+ * is asked to pick one, which needs a click; a port from `grantedPorts()` opens
+ * without asking. Returns `{ write, close, info }`. `onLine` gets one line without
+ * its line end, `onClose(err)` fires once when reading stops.
  */
-export async function openPort({ onLine, onClose }) {
+export async function openPort({ onLine, onClose, port: granted = null }) {
   // No filters: clone boards enumerate under their bridge chip's vendor id,
   // and a filter would hide them from the picker.
-  const port = await navigator.serial.requestPort();
+  const port = granted ?? (await navigator.serial.requestPort());
   await port.open({ baudRate: 115200 });
 
   const decoder = new TextDecoderStream();
@@ -44,6 +50,8 @@ export async function openPort({ onLine, onClose }) {
   })();
 
   return {
+    info: port.getInfo(),
+
     write(text) {
       return writer.write(encoder.encode(text));
     },

@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router';
 import ConnectionBar from './components/ConnectionBar.vue';
-import { state } from './store.js';
+import { state, restoreConnection } from './store.js';
 import { SidebarManager } from './ui/sidebar.js';
 import { ThemeManager } from './ui/theme-manager.js';
 
@@ -17,6 +17,7 @@ const sidebar = ref(null);
 onMounted(() => {
   theme.value = new ThemeManager();
   sidebar.value = new SidebarManager();
+  restoreConnection();
 });
 </script>
 

@@ -187,3 +187,10 @@ $bi-font-path: '~bootstrap-icons/font/fonts' !default;
 .bi-x::before { content: "\f62a"; }
 .bi-x-circle::before { content: "\f623"; }
 .bi-x-lg::before { content: "\f659"; }
+
+// Added by hand for the scan list. `npm run icons` lives in the template repo, not
+// here, so new glyphs are pasted from node_modules/bootstrap-icons/font/bootstrap-icons.css.
+.bi-reception-1::before { content: "\f511"; }
+.bi-reception-2::before { content: "\f512"; }
+.bi-reception-3::before { content: "\f513"; }
+.bi-reception-4::before { content: "\f514"; }

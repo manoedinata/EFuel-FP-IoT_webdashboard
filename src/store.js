@@ -1,13 +1,16 @@
 import { reactive } from 'vue';
-import { openPort, isSupported } from './serial/port.js';
-import { createRequester, parseLine, encode } from './serial/protocol.js';
+import { openPort, grantedPorts, isSupported } from './serial/port.js';
+import { createRequester, parseLine, parseScan, encode } from './serial/protocol.js';
 
 const LOG_LIMIT = 500;
 const BEAT_TIMEOUT_MS = 1500; // 3 missed beats
 const OPEN_SETTLE_MS = 2000; // opening the port can reset the board
 const POLL_MS = 1000; // the board pushes no WiFi state, so ask for it
+// Which port was open when the page was last left, so a reload can take it back.
+const LAST_PORT_KEY = 'efuel.lastPort';
 
 const BLANK_WIFI = { status: 'UNKNOWN', ip: '', mac: '', reason: '', saveFail: false };
+const BLANK_SCAN = { status: 'OFF', ageMs: null, networks: [] };
 
 export const state = reactive({
   supported: isSupported(),
@@ -15,17 +18,29 @@ export const state = reactive({
   error: '',
   uptimeMs: null,
   wifi: { ...BLANK_WIFI },
+  scan: { ...BLANK_SCAN },
   log: [],
 });
+
+/** What the connect form holds. Picking a network from the scan writes here. */
+export const form = reactive({ ssid: '', auth: '' });
 
 let link = null; // { write, close }
 let requester = null;
 let watchdog = null;
 let poller = null;
 let lastBeatAt = 0;
+let scanning = false; // the board sweeps every 10 s until WIFI_SCAN OFF
+
+/** A WiFi password is a real credential: it never reaches the log. */
+function mask(text) {
+  const tokens = text.split(/ +/);
+  if (tokens[0] !== 'WIFI_CONNECT' || tokens.length < 3) return text;
+  return `${tokens[0]} ${tokens[1]} ***`;
+}
 
 function log(dir, text) {
-  state.log.push({ dir, text, at: new Date() });
+  state.log.push({ dir, text: mask(text), at: new Date() });
   if (state.log.length > LOG_LIMIT) state.log.splice(0, state.log.length - LOG_LIMIT);
 }
 
@@ -73,8 +88,11 @@ function onLine(raw) {
     onHeartbeat(Number(tokens[2]));
     return;
   }
-  if (tokens[1] !== 'WIFI_CONNECT') log('rx', raw);
+  // Polled state answers once a second and would push every hand-typed line out.
+  const polled = tokens[1] === 'WIFI_CONNECT' || tokens[1] === 'WIFI_SCAN';
+  if (!polled) log('rx', raw);
   if (tokens[1] === 'WIFI_CONNECT') applyWifi(tokens);
+  if (tokens[1] === 'WIFI_SCAN') Object.assign(state.scan, parseScan(tokens));
   requester?.handleEvent(tokens);
 }
 
@@ -86,9 +104,11 @@ function onClose(err) {
   requester?.reset('the port was closed');
   requester = null;
   link = null;
+  scanning = false;
   state.link = 'offline';
   state.uptimeMs = null;
   Object.assign(state.wifi, BLANK_WIFI);
+  Object.assign(state.scan, BLANK_SCAN);
   if (err) state.error = err.message;
 }
 
@@ -110,18 +130,19 @@ async function command(line) {
   }
 }
 
-export async function connect() {
+export async function connect({ port = null } = {}) {
   if (state.link !== 'offline') return;
   state.error = '';
   state.link = 'opening';
   try {
-    link = await openPort({ onLine, onClose });
+    link = await openPort({ onLine, onClose, port });
   } catch (err) {
     state.link = 'offline';
     // The user dismissing the port picker is not an error worth showing.
     if (err.name !== 'NotFoundError') state.error = err.message;
     return;
   }
+  localStorage.setItem(LAST_PORT_KEY, JSON.stringify(link.info ?? {}));
   requester = createRequester(link.write);
   lastBeatAt = Date.now();
   state.link = 'online';
@@ -130,15 +151,46 @@ export async function connect() {
   }, 500);
   setTimeout(() => {
     if (state.link === 'offline') return;
-    refreshWifi();
-    poller = setInterval(refreshWifi, POLL_MS);
+    poll();
+    poller = setInterval(poll, POLL_MS);
   }, OPEN_SETTLE_MS);
 }
 
 export async function disconnect() {
+  // Deliberate: do not take this port back on the next reload.
+  localStorage.removeItem(LAST_PORT_KEY);
   const open = link;
   if (!open) return;
   await open.close();
+}
+
+/**
+ * Reopens the port the page had open when it was last left. The browser keeps that
+ * permission per origin, so this needs no click; a port picked by hand still does.
+ */
+export async function restoreConnection() {
+  const saved = localStorage.getItem(LAST_PORT_KEY);
+  if (!state.supported || !saved) return;
+  let want;
+  try {
+    want = JSON.parse(saved);
+  } catch {
+    localStorage.removeItem(LAST_PORT_KEY);
+    return;
+  }
+  const ports = await grantedPorts();
+  const match = ports.find((p) => {
+    const info = p.getInfo();
+    return info.usbVendorId === want.usbVendorId && info.usbProductId === want.usbProductId;
+  });
+  // One granted port and no match: the board enumerated with different ids.
+  const port = match ?? (ports.length === 1 ? ports[0] : null);
+  if (port) await connect({ port });
+}
+
+async function poll() {
+  await refreshWifi();
+  if (scanning) await refreshScan();
 }
 
 /** Asks for the WiFi state. The reply is applied in `onLine`. */
@@ -149,6 +201,40 @@ export async function refreshWifi() {
   } catch {
     // A board that stopped answering is already reported by the heartbeat watchdog.
   }
+}
+
+/** Asks for the cached network list. The reply is applied in `onLine`. */
+export async function refreshScan() {
+  if (!requester || requester.busy) return;
+  try {
+    await requester.query('WIFI_SCAN');
+  } catch {
+    // A board that stopped answering is already reported by the heartbeat watchdog.
+  }
+}
+
+/**
+ * Starts the background sweep. Each sweep briefly drops the station, so the caller
+ * must stop it again as soon as the list leaves the screen.
+ */
+export async function startScan() {
+  if (scanning || !requester) return;
+  scanning = true;
+  await command('WIFI_SCAN ON');
+  await refreshScan();
+}
+
+export async function stopScan() {
+  if (!scanning) return;
+  scanning = false;
+  Object.assign(state.scan, BLANK_SCAN);
+  await command('WIFI_SCAN OFF');
+}
+
+/** One extra sweep now, whatever the mode. */
+export async function rescan() {
+  await command('WIFI_SCAN RETRY');
+  await refreshScan();
 }
 
 export async function connectWifi(ssid, password) {

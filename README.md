@@ -18,8 +18,13 @@ Firefox or Safari. The page must be served from `localhost` or over HTTPS.
 
 Close the PlatformIO serial monitor before connecting: only one program can hold the port.
 
-Today it covers `WIFI_CONNECT` plus its `ACTION_RESP WIFI_CONNECT` state, and a box for sending
-any request by hand. `PUMP` and `WIFI_SCAN` have no card yet.
+Today it covers `WIFI_CONNECT` with its `ACTION_RESP WIFI_CONNECT` state, `WIFI_SCAN` as a list of
+networks to pick from, and a box for sending any request by hand. `PUMP` has no card yet.
+
+The WiFi page scans only while it is on screen: it sends `WIFI_SCAN ON` when the card appears and
+`WIFI_SCAN OFF` when it goes away, because every sweep briefly drops the board's own connection.
+Picking a network fills the SSID field; an open network sends no password field at all. A WiFi
+password is never logged, stored or put in a URL: the board keeps it in its own flash.
 
 An action request is answered with one `ACTION_ACK <name> OK|ERROR` line, which says only that the
 board accepted it; `ERROR` and silence both surface as an error in the UI. Whether the network came
@@ -27,6 +32,10 @@ up is a separate question, and the board pushes only `EVENT HEARTBEAT`, so the d
 `ACTION_RESP WIFI_CONNECT` once a second while the port is open and shows that state. Those polls
 and their replies are kept out of the serial log, which would otherwise hold nothing else; acks are
 logged.
+
+Reloading the page takes the port back without the picker, because the browser remembers which
+ports this origin may open; pressing Disconnect clears that, and so does opening the page on
+another origin. The first connection always needs a click.
 
 Pages: `#/` dashboard (empty), `#/wifi`, `#/serial`. The serial port stays open across pages,
 because the connection lives in `src/store.js`, not in a component. Add a page by adding a route
