@@ -1,0 +1,72 @@
+<script setup>
+import { computed, nextTick, ref, watch } from 'vue';
+import { state, sendRaw } from '../store.js';
+
+const command = ref('');
+const box = ref(null);
+
+const offline = computed(() => state.link === 'offline' || state.link === 'opening');
+
+watch(
+  () => state.log.length,
+  async () => {
+    await nextTick();
+    if (box.value) box.value.scrollTop = box.value.scrollHeight;
+  },
+);
+
+function submit() {
+  sendRaw(command.value);
+  command.value = '';
+}
+
+function time(at) {
+  return at.toTimeString().slice(0, 8);
+}
+</script>
+
+<template>
+  <div class="card">
+    <div class="card-header d-flex align-items-center">
+      <span class="fw-semibold">Serial log</span>
+      <span class="text-body-secondary small ms-2">heartbeats hidden</span>
+      <button
+        class="btn btn-sm btn-outline-secondary ms-auto"
+        :disabled="!state.log.length"
+        @click="state.log.length = 0"
+      >
+        Clear
+      </button>
+    </div>
+    <div ref="box" class="card-body font-monospace small log overflow-auto">
+      <p v-if="!state.log.length" class="text-body-secondary mb-0">No lines yet.</p>
+      <div v-for="(entry, i) in state.log" :key="i" class="text-nowrap">
+        <span class="text-body-secondary">{{ time(entry.at) }}</span>
+        <span :class="entry.dir === 'tx' ? 'text-info' : 'text-body-secondary'">
+          {{ entry.dir === 'tx' ? ' &gt; ' : ' &lt; ' }}
+        </span>
+        <span :class="{ 'text-info': entry.dir === 'tx' }">{{ entry.text }}</span>
+      </div>
+    </div>
+    <div class="card-footer">
+      <form class="d-flex gap-2" @submit.prevent="submit">
+        <input
+          v-model="command"
+          class="form-control form-control-sm font-monospace"
+          placeholder="STATUS WIFI"
+          spellcheck="false"
+          autocomplete="off"
+        />
+        <button class="btn btn-sm btn-outline-primary" :disabled="offline || state.busy">
+          Send
+        </button>
+      </form>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.log {
+  height: 16rem;
+}
+</style>
