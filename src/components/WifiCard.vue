@@ -57,7 +57,7 @@ function submit() {
 
       <hr />
 
-      <form class="row g-2 align-items-end" @submit.prevent="submit">
+      <form class="row g-2 align-items-end" autocomplete="off" @submit.prevent="submit">
         <div class="col-12 col-sm">
           <label class="form-label small mb-1" for="ssid">SSID</label>
           <input
@@ -73,13 +73,20 @@ function submit() {
         </div>
         <div v-if="!open" class="col-12 col-sm">
           <label class="form-label small mb-1" for="password">Password</label>
+          <!-- Not type=password: Chrome reads SSID + password as a login form and offers
+               saved credentials there, ignoring autocomplete=off. A masked text field is
+               not a credential field to the browser, so nothing is offered or saved. -->
           <input
             id="password"
             v-model="password"
-            type="password"
-            class="form-control form-control-sm"
+            type="text"
+            class="form-control form-control-sm masked"
             placeholder="leave empty if open"
+            name="efuel-key"
             autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
           />
         </div>
         <div v-else class="col-12 col-sm align-self-center">
@@ -104,3 +111,10 @@ function submit() {
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Dots without type=password, so the browser sees no credential field. */
+.masked {
+  -webkit-text-security: disc;
+}
+</style>

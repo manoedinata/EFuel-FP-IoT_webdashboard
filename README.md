@@ -26,6 +26,11 @@ The WiFi page scans only while it is on screen: it sends `WIFI_SCAN ON` when the
 Picking a network fills the SSID field; an open network sends no password field at all. A WiFi
 password is never logged, stored or put in a URL: the board keeps it in its own flash.
 
+The password box is a text input masked with `-webkit-text-security`, not `type="password"`.
+Chrome reads an SSID field next to a password field as a login form and offers saved credentials
+there whatever `autocomplete` says; with no credential field on the page it offers nothing and
+asks to save nothing. That also means a password manager cannot fill it, which is the point.
+
 An action request is answered with one `ACTION_ACK <name> OK|ERROR` line, which says only that the
 board accepted it; `ERROR` and silence both surface as an error in the UI. Whether the network came
 up is a separate question, and the board pushes only `EVENT HEARTBEAT`, so the dashboard polls
