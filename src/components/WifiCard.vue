@@ -65,6 +65,9 @@ function submit() {
             v-model="form.ssid"
             class="form-control form-control-sm"
             required
+            name="efuel-ssid"
+            autocomplete="off"
+            spellcheck="false"
             @input="form.auth = ''"
           />
         </div>
