@@ -3,7 +3,9 @@
 // The board is poll-driven. An action request (WIFI_CONNECT, WIFI_SCAN, PUMP)
 // answers one `ACTION_ACK <name> OK|ERROR` line and nothing else, so the outcome
 // of the action itself is read afterwards with `ACTION_RESP <name>`, which answers
-// an `EVENT` line. Every line the board prints starts with ACTION_ACK or EVENT.
+// an `EVENT` line. A sensor reading (MQ3, MQ135) is asked for by its bare name and
+// answers an `EVENT` line too, or `ACTION_ACK <name> ERROR` when nothing was read.
+// Every line the board prints starts with ACTION_ACK or EVENT.
 
 export const MAX_LINE = 128;
 
@@ -136,6 +138,11 @@ export function createRequester(
       return enqueue({ line: `ACTION_RESP ${name}`, name, wants: 'event' });
     },
 
+    /** Reads one sensor now. Resolves with the tokens of its `EVENT` reply. */
+    read(name) {
+      return enqueue({ line: name, name, wants: 'event' });
+    },
+
     /** Feed every `EVENT` line here, in order. */
     handleEvent(tokens) {
       const job = queue[0];
@@ -149,8 +156,10 @@ export function createRequester(
       const job = queue[0];
       if (!job) return;
       if (job.wants === 'event') {
-        // Only an unknown name after ACTION_RESP is acked instead of answered.
-        settle((resolve, reject) => reject(new Error(`the board does not know ${job.name}`)));
+        // A query is acked only for an unknown name; a sensor read, when the ADC is silent.
+        const why =
+          tokens[1] === job.name ? `the board could not read ${job.name}` : `the board does not know ${job.name}`;
+        settle((resolve, reject) => reject(new Error(why)));
         return;
       }
       if (tokens[2] === 'OK') {

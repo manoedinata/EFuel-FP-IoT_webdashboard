@@ -123,6 +123,24 @@ describe('createRequester', () => {
     await expect(done).rejects.toThrow('the board does not know PUMPP');
   });
 
+  it('reads a sensor by its bare name and resolves with its event', async () => {
+    const write = vi.fn().mockResolvedValue();
+    const r = createRequester(write);
+    const done = r.read('MQ3');
+    await Promise.resolve();
+    expect(write).toHaveBeenCalledWith('MQ3\n');
+    r.handleEvent(['EVENT', 'MQ135', '4160', '0.780']); // not ours
+    r.handleEvent(['EVENT', 'MQ3', '3378', '0.633']);
+    expect(await done).toEqual(['EVENT', 'MQ3', '3378', '0.633']);
+  });
+
+  it('rejects a sensor read the ADC did not answer', async () => {
+    const r = createRequester(vi.fn().mockResolvedValue());
+    const done = r.read('MQ135');
+    r.handleAck(['ACTION_ACK', 'MQ135', 'ERROR']);
+    await expect(done).rejects.toThrow('the board could not read MQ135');
+  });
+
   it('resolves a query with the event for that action', async () => {
     const write = vi.fn().mockResolvedValue();
     const r = createRequester(write);

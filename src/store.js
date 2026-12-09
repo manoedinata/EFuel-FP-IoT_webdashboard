@@ -20,11 +20,18 @@ function deviceName(info) {
 }
 
 // Answered once a second by the poller, so these EVENT lines stay out of the log.
-const POLLED = ['WIFI_CONNECT', 'WIFI_SCAN'];
+const POLLED = ['WIFI_CONNECT', 'WIFI_SCAN', 'MQ3', 'MQ135'];
+// Gas sensors, read by their bare name. Each read is a fresh ~10 ms conversion.
+export const SENSORS = ['MQ3', 'MQ135'];
+const HISTORY = 300; // 5 min at one read a second
+// Switching the relay sags the 5 V rail the sensors run from: skip reads this long after.
+const PUMP_SETTLE_MS = 1000;
 
 const BLANK_WIFI = { status: 'UNKNOWN', ip: '', mac: '', reason: '', saveFail: false };
 const BLANK_SCAN = { status: 'OFF', ageMs: null, networks: [] };
 const BLANK_TX = { level: '', dbm: '' };
+const blankSensors = () =>
+  Object.fromEntries(SENSORS.map((n) => [n, { raw: null, volts: null, error: '', history: [] }]));
 
 export const state = reactive({
   supported: isSupported(),
@@ -35,6 +42,8 @@ export const state = reactive({
   wifi: { ...BLANK_WIFI },
   scan: { ...BLANK_SCAN },
   tx: { ...BLANK_TX },
+  pump: '', // ON | OFF: what the firmware last commanded, not a measurement
+  sensors: blankSensors(),
   log: [],
 });
 
@@ -47,6 +56,8 @@ let watchdog = null;
 let poller = null;
 let lastBeatAt = 0;
 let scanning = false; // the board sweeps every 10 s until WIFI_SCAN OFF
+let sensing = 0; // how many views want the sensors read
+let pumpChangedAt = 0;
 
 /** A WiFi password is a real credential: it never reaches the log. */
 function mask(text) {
@@ -81,7 +92,10 @@ function onHeartbeat(uptimeMs) {
   if (previous !== null && uptimeMs < previous) {
     requester?.reset('the board rebooted');
     Object.assign(state.wifi, BLANK_WIFI);
+    // A reboot turns the pump off, and the relay dropping sags the rail like a switch does.
+    pumpChangedAt = Date.now();
     refreshWifi();
+    refreshPump();
   }
 }
 
@@ -90,7 +104,8 @@ function onLine(raw) {
   if (!line) return;
   const { kind, tokens } = line;
   if (kind === 'ack') {
-    log('rx', raw);
+    // A failed sensor poll acks every second; the cards show that error instead.
+    if (!POLLED.includes(tokens[1])) log('rx', raw);
     requester?.handleAck(tokens);
     return;
   }
@@ -109,6 +124,7 @@ function onLine(raw) {
   if (tokens[1] === 'WIFI_CONNECT') applyWifi(tokens);
   if (tokens[1] === 'WIFI_SCAN') Object.assign(state.scan, parseScan(tokens));
   if (tokens[1] === 'WIFI_TXPOWER') Object.assign(state.tx, { level: tokens[2], dbm: tokens[3] });
+  if (tokens[1] === 'PUMP') state.pump = tokens[2];
   requester?.handleEvent(tokens);
 }
 
@@ -122,6 +138,8 @@ function onClose(err) {
   link = null;
   scanning = false;
   state.link = 'offline';
+  state.pump = '';
+  state.sensors = blankSensors();
   state.device = '';
   state.uptimeMs = null;
   Object.assign(state.wifi, BLANK_WIFI);
@@ -144,11 +162,19 @@ async function command(line) {
   const tokens = line.split(/ +/);
   try {
     // ACTION_RESP is answered with an EVENT line, every other request with an ack.
+    // A sensor read is answered with an EVENT line too, under its own name.
     const isResp = tokens.length === 2 && tokens[0] === 'ACTION_RESP';
-    const reply = await (isResp ? requester.query(tokens[1]) : requester.send(line));
-    // onLine keeps the polled EVENT lines out of the log; a hand-typed ACTION_RESP
+    const isRead = SENSORS.includes(tokens[0]);
+    const name = isResp ? tokens[1] : tokens[0];
+    const reply = await (isResp
+      ? requester.query(name)
+      : isRead
+        ? requester.read(name)
+        : requester.send(line));
+    if (tokens[0] === 'PUMP') pumpChangedAt = Date.now();
+    // onLine keeps the polled EVENT lines out of the log; a hand-typed request
     // for one of them would otherwise look like it got no answer at all.
-    if (isResp && POLLED.includes(tokens[1])) log('rx', reply.join(' '));
+    if ((isResp || isRead) && POLLED.includes(name)) log('rx', reply.join(' '));
   } catch (err) {
     state.error = err.message;
   }
@@ -179,6 +205,7 @@ export async function connect({ port = null } = {}) {
     poll();
     poller = setInterval(poll, POLL_MS);
     refreshTxPower(); // set-once state: read it here, and again after a change
+    refreshPump(); // changes only on PUMP or a reboot, so read it then
   }, OPEN_SETTLE_MS);
 }
 
@@ -217,6 +244,48 @@ export async function restoreConnection() {
 async function poll() {
   await refreshWifi();
   if (scanning) await refreshScan();
+  if (sensing) await readSensors();
+}
+
+/** One read of each sensor, unless the pump just moved and the rail is still settling. */
+async function readSensors() {
+  if (!requester || requester.busy || Date.now() - pumpChangedAt < PUMP_SETTLE_MS) return;
+  for (const name of SENSORS) {
+    if (!requester) return;
+    const s = state.sensors[name];
+    try {
+      const tokens = await requester.read(name);
+      s.raw = Number(tokens[2]);
+      s.volts = Number(tokens[3]);
+      s.error = '';
+      s.history.push({ at: Date.now(), volts: s.volts });
+      if (s.history.length > HISTORY) s.history.splice(0, s.history.length - HISTORY);
+    } catch (err) {
+      s.error = err.message;
+    }
+  }
+}
+
+/** The sensors are read once a second while some view holds this; call the result to let go. */
+export function watchSensors() {
+  sensing++;
+  return () => sensing--;
+}
+
+export async function refreshPump() {
+  if (!requester) return;
+  try {
+    await requester.query('PUMP');
+  } catch {
+    // A board that stopped answering is already reported by the heartbeat watchdog.
+  }
+}
+
+/** `ON` or `OFF`. The ack only says the pin moved, so the state is read back after. */
+export async function setPump(on) {
+  state.error = '';
+  await command(`PUMP ${on ? 'ON' : 'OFF'}`);
+  await refreshPump();
 }
 
 /** Asks for the WiFi state. The reply is applied in `onLine`. */
