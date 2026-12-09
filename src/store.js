@@ -19,6 +19,9 @@ function deviceName(info) {
   return DEVICE_NAMES[id] ?? id;
 }
 
+// Answered once a second by the poller, so these EVENT lines stay out of the log.
+const POLLED = ['WIFI_CONNECT', 'WIFI_SCAN'];
+
 const BLANK_WIFI = { status: 'UNKNOWN', ip: '', mac: '', reason: '', saveFail: false };
 const BLANK_SCAN = { status: 'OFF', ageMs: null, networks: [] };
 const BLANK_TX = { level: '', dbm: '' };
@@ -102,8 +105,7 @@ function onLine(raw) {
     return;
   }
   // Polled state answers once a second and would push every hand-typed line out.
-  const polled = tokens[1] === 'WIFI_CONNECT' || tokens[1] === 'WIFI_SCAN';
-  if (!polled) log('rx', raw);
+  if (!POLLED.includes(tokens[1])) log('rx', raw);
   if (tokens[1] === 'WIFI_CONNECT') applyWifi(tokens);
   if (tokens[1] === 'WIFI_SCAN') Object.assign(state.scan, parseScan(tokens));
   if (tokens[1] === 'WIFI_TXPOWER') Object.assign(state.tx, { level: tokens[2], dbm: tokens[3] });
@@ -138,9 +140,11 @@ async function command(line) {
   const tokens = line.split(/ +/);
   try {
     // ACTION_RESP is answered with an EVENT line, every other request with an ack.
-    await (tokens.length === 2 && tokens[0] === 'ACTION_RESP'
-      ? requester.query(tokens[1])
-      : requester.send(line));
+    const isResp = tokens.length === 2 && tokens[0] === 'ACTION_RESP';
+    const reply = await (isResp ? requester.query(tokens[1]) : requester.send(line));
+    // onLine keeps the polled EVENT lines out of the log; a hand-typed ACTION_RESP
+    // for one of them would otherwise look like it got no answer at all.
+    if (isResp && POLLED.includes(tokens[1])) log('rx', reply.join(' '));
   } catch (err) {
     state.error = err.message;
   }
