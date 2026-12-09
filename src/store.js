@@ -130,6 +130,10 @@ function onClose(err) {
   if (err) state.error = err.message;
 }
 
+// A dev-server hot reload replaces this module while the browser keeps the port open, and
+// Chromium then refuses to open it again ("The port is already open."). Hand it back first.
+if (import.meta.hot) import.meta.hot.dispose(() => link?.close());
+
 /** Sends one line and waits for its `ACTION_ACK`, which is all the board promises. */
 async function command(line) {
   if (!requester) {
@@ -274,6 +278,16 @@ export async function setTxPower(level) {
 export async function rescan() {
   await command('WIFI_SCAN RETRY');
   await refreshScan();
+}
+
+/**
+ * Takes the board off its network. The saved network stays in the board's flash, so a
+ * reboot connects again; only Connect undoes it before that.
+ */
+export async function disconnectWifi() {
+  state.error = '';
+  await command('WIFI_DISCONNECT');
+  await refreshWifi();
 }
 
 export async function connectWifi(ssid, password) {

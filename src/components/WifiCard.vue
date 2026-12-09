@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { state, form, connectWifi, refreshWifi, setTxPower } from '../store.js';
+import { state, form, connectWifi, disconnectWifi, refreshWifi, setTxPower } from '../store.js';
 
 const password = ref('');
 
@@ -8,6 +8,7 @@ const STATUS = {
   CONNECTED: { label: 'Connected', css: 'text-bg-success' },
   CONNECTING: { label: 'Connecting…', css: 'text-bg-warning' },
   DISCONNECTED: { label: 'Disconnected', css: 'text-bg-danger' },
+  OFF: { label: 'Off', css: 'text-bg-secondary' },
   NO_SAVED: { label: 'No saved network', css: 'text-bg-secondary' },
   UNKNOWN: { label: 'Unknown', css: 'text-bg-secondary' },
 };
@@ -17,6 +18,8 @@ const offline = computed(() => state.link === 'offline' || state.link === 'openi
 const connecting = computed(() => state.wifi.status === 'CONNECTING');
 // An open network takes no password at all, which is not the same as an empty one.
 const open = computed(() => form.auth === 'OPEN');
+// Nothing to drop when the board has no network and is not trying to reach one.
+const linked = computed(() => !['OFF', 'NO_SAVED', 'UNKNOWN'].includes(state.wifi.status));
 
 function submit() {
   connectWifi(form.ssid, open.value ? '' : password.value);
@@ -30,10 +33,13 @@ function submit() {
       <span class="fw-semibold">WiFi</span>
       <span class="badge" :class="status.css">{{ status.label }}</span>
       <button
-        class="btn btn-sm btn-outline-secondary ms-auto"
-        :disabled="offline"
-        @click="refreshWifi"
+        class="btn btn-sm btn-outline-danger ms-auto"
+        :disabled="offline || !linked"
+        @click="disconnectWifi"
       >
+        Disconnect
+      </button>
+      <button class="btn btn-sm btn-outline-secondary" :disabled="offline" @click="refreshWifi">
         Refresh
       </button>
     </div>
