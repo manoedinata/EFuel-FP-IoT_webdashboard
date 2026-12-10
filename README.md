@@ -78,7 +78,7 @@ The repo and the deployed site are public, so never set them for a build.
 
 ## Data acquisition
 
-`#/acquisition` records labelled sensor runs and exports all of them as one CSV.
+`#/acquisition` records labelled sensor runs and exports each one as a CSV.
 A run has three phases: `baseline` and `sampel` last until the operator clicks, whatever their
 target duration, and `bilas` stops by itself. `sampel` and `bilas` are skipped when set to 0
 seconds; the last phase left stops by itself. Temperature and humidity are optional and typed in by hand.

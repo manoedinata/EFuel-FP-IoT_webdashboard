@@ -13,7 +13,6 @@ import {
   loadRuns,
   removeRun,
   toCsv,
-  localIso,
 } from '../recorder.js';
 import { PHASE as NAMES } from '../labels.js';
 import RunChart from '../components/RunChart.vue';
@@ -37,13 +36,11 @@ const nextLabel = computed(() =>
 
 onMounted(loadRuns);
 
-function download() {
-  const url = URL.createObjectURL(
-    new Blob([toCsv([...rec.runs].reverse())], { type: 'text/csv;charset=utf-8' }),
-  );
+function download(run) {
+  const url = URL.createObjectURL(new Blob([toCsv([run])], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = `efuel-${localIso(Date.now()).slice(0, 10)}.csv`;
+  a.download = `efuel-${run.id}.csv`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -209,16 +206,7 @@ function remove(id) {
 
     <div class="col-12">
       <div class="card">
-        <div class="card-header d-flex align-items-center">
-          <span class="fw-semibold">Rekaman tersimpan</span>
-          <button
-            class="btn btn-sm btn-outline-secondary ms-auto"
-            :disabled="!rec.runs.length"
-            @click="download"
-          >
-            <i class="bi bi-download me-1"></i>Unduh CSV
-          </button>
-        </div>
+        <div class="card-header fw-semibold">Rekaman tersimpan</div>
         <p v-if="!rec.runs.length" class="card-body text-body-secondary small mb-0">
           Belum ada rekaman tersimpan.
         </p>
@@ -259,6 +247,14 @@ function remove(id) {
                       @click="viewing = viewing === run.id ? '' : run.id"
                     >
                       <i class="bi bi-table"></i>
+                    </button>
+                    <button
+                      class="btn btn-sm btn-outline-secondary me-1"
+                      :aria-label="`Unduh CSV rekaman ${run.id}`"
+                      title="Unduh CSV"
+                      @click="download(run)"
+                    >
+                      <i class="bi bi-download"></i>
                     </button>
                     <button
                       class="btn btn-sm"
