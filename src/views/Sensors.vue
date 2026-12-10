@@ -33,18 +33,18 @@ function chart(history) {
 </script>
 
 <template>
-  <div class="row g-4">
-    <div v-for="name in SENSORS" :key="name" class="col-12 col-xl-6">
-      <div class="card">
-        <div class="card-header d-flex align-items-center gap-2">
-          <span class="fw-semibold">{{ NAMES[name] }}</span>
+  <div class="sensor-page">
+    <div v-for="name in SENSORS" :key="name" class="sensor">
+      <div class="card h-100">
+        <div class="card-header d-flex align-items-center gap-2 py-2">
+          <span class="fw-semibold text-truncate">{{ NAMES[name] }}</span>
           <span class="text-body-secondary small font-monospace ms-auto">{{ name }}</span>
         </div>
-        <div class="card-body">
+        <div class="card-body d-flex flex-column py-2">
           <p v-if="offline" class="text-body-secondary small mb-0">Connect the board to read.</p>
           <template v-else>
             <div class="d-flex align-items-baseline gap-3">
-              <span class="display-6 font-monospace">
+              <span class="h3 mb-0 font-monospace">
                 {{ state.sensors[name].volts?.toFixed(3) ?? '—' }}
               </span>
               <span class="text-body-secondary">V</span>
@@ -54,7 +54,7 @@ function chart(history) {
             </div>
             <div
               v-if="state.sensors[name].error"
-              class="alert alert-warning py-2 mt-3 mb-0 small"
+              class="alert alert-warning py-2 mt-2 mb-0 small"
             >
               {{ state.sensors[name].error }}.
               <template v-if="state.sensors[name].error.includes('does not know')">
@@ -65,12 +65,11 @@ function chart(history) {
               </template>
             </div>
             <template v-for="c in [chart(state.sensors[name].history)]" :key="name">
-              <div v-if="c" class="mt-3">
+              <div v-if="c" class="sensor-chart mt-2">
                 <svg
                   :viewBox="`0 0 ${W} ${H}`"
                   preserveAspectRatio="none"
                   class="w-100 border rounded"
-                  style="height: 120px"
                   role="img"
                   :aria-label="`${name} voltage over the last ${c.minutes} minutes`"
                 >
@@ -92,7 +91,7 @@ function chart(history) {
         </div>
       </div>
     </div>
-    <div class="col-12">
+    <div>
       <p class="form-text mb-0">
         Read once a second while this page is open. A higher voltage means more gas; the sensors
         are not calibrated, so there is no ppm. Let the heaters run several minutes before trusting
@@ -102,3 +101,69 @@ function chart(history) {
     </div>
   </div>
 </template>
+
+<style>
+.sensor-page {
+  display: grid;
+  gap: 1rem;
+}
+
+.sensor {
+  min-width: 0;
+  min-height: 0;
+}
+
+.sensor-chart svg {
+  height: 120px;
+}
+
+/* On a desktop every chart shares one screen: the page is as tall as the window and the
+   charts take what is left. Anything smaller scrolls as usual. */
+@media (min-width: 992px) and (min-height: 600px) {
+  .admin-wrapper:has(.sensor-page) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+
+  .admin-wrapper:has(.sensor-page) .admin-main {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .admin-main > :has(> .sensor-page) {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding-block: 1rem !important; /* over the p-4 utility */
+  }
+
+  .admin-main > :has(> .sensor-page) > :first-child {
+    margin-bottom: 0.75rem !important; /* over mb-4 */
+  }
+
+  .sensor-page {
+    flex: 1;
+    min-height: 0;
+    grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+  }
+
+  .sensor .card-body {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .sensor-chart {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 60px;
+  }
+
+  .sensor-chart svg {
+    flex: 1;
+    height: 0;
+    min-height: 0;
+  }
+}
+</style>
