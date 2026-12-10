@@ -50,7 +50,9 @@ onUnmounted(watchSensors());
             <span class="badge ms-auto" :class="link.css">{{ link.label }}</span>
           </div>
           <p v-if="state.link === 'offline'" class="small mb-0">
-            <template v-if="state.supported">Press Connect at the top right.</template>
+            <template v-if="state.supported">
+              Press Connect at the top right, then pick “USB JTAG/serial debug unit”.
+            </template>
             <template v-else>Needs Chrome, Edge or another Chromium browser.</template>
           </p>
           <p v-else class="small mb-0">

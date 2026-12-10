@@ -56,7 +56,7 @@ another origin. The first connection always needs a click.
 
 Pages: `#/` read-only overview, `#/wifi`, `#/pump`, `#/sensors`, `#/acquisition`, `#/serial`. The serial port stays open across pages,
 because the connection lives in `src/store.js`, not in a component. Add a page by adding a route
-with `meta.title` and `meta.icon` in `src/router.js`; the sidebar picks it up.
+with `meta.title`, `meta.icon` and `meta.description` in `src/router.js`; the sidebar picks it up.
 
 ## Data acquisition
 

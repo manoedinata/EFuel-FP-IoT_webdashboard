@@ -10,16 +10,60 @@ import SerialLog from './components/SerialLog.vue';
 export const router = createRouter({
   history: createWebHashHistory(),
   routes: [
-    { path: '/', component: Dashboard, meta: { title: 'Dashboard', icon: 'bi-speedometer2' } },
-    { path: '/wifi', component: Wifi, meta: { title: 'WiFi', icon: 'bi-wifi' } },
-    { path: '/pump', component: Pump, meta: { title: 'Pompa', icon: 'bi-droplet' } },
-    { path: '/sensors', component: Sensors, meta: { title: 'Data sensor', icon: 'bi-activity' } },
+    {
+      path: '/',
+      component: Dashboard,
+      meta: {
+        title: 'Dashboard',
+        icon: 'bi-speedometer2',
+        description: 'Sensors, board, pump, WiFi and recordings at a glance.',
+      },
+    },
+    {
+      path: '/wifi',
+      component: Wifi,
+      meta: {
+        title: 'WiFi',
+        icon: 'bi-wifi',
+        description: 'Connect the board to a wireless network.',
+      },
+    },
+    {
+      path: '/pump',
+      component: Pump,
+      meta: {
+        title: 'Pompa',
+        icon: 'bi-droplet',
+        description: 'Switch the pump on or off.',
+      },
+    },
+    {
+      path: '/sensors',
+      component: Sensors,
+      meta: {
+        title: 'Data sensor',
+        icon: 'bi-activity',
+        description: 'Live voltage from each gas sensor.',
+      },
+    },
     {
       path: '/acquisition',
       component: Acquisition,
-      meta: { title: 'Akuisisi data', icon: 'bi-table' },
+      meta: {
+        title: 'Akuisisi data',
+        icon: 'bi-table',
+        description: 'Rekam data sensor berlabel, lalu unduh sebagai CSV.',
+      },
     },
-    { path: '/serial', component: SerialLog, meta: { title: 'Serial log', icon: 'bi-code-slash' } },
+    {
+      path: '/serial',
+      component: SerialLog,
+      meta: {
+        title: 'Serial log',
+        icon: 'bi-code-slash',
+        description: 'Messages to and from the board, and a box to send your own.',
+      },
+    },
     { path: '/:rest(.*)', redirect: '/' },
   ],
 });

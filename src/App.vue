@@ -82,14 +82,7 @@ onMounted(() => {
           <div class="d-flex justify-content-between align-items-center mb-4">
             <div>
               <h1 class="h3 mb-0">{{ title }}</h1>
-              <p class="text-muted mb-0">
-                <template v-if="state.device">{{ state.device }} over USB serial</template>
-                <template v-else-if="state.supported">
-                  Connect opens the browser's port picker, where the board is listed under its
-                  fixed USB name, &ldquo;USB JTAG/serial debug unit&rdquo;.
-                </template>
-                <template v-else>ESP32-C3 over USB serial</template>
-              </p>
+              <p class="text-muted mb-0">{{ route.meta.description }}</p>
             </div>
           </div>
 
