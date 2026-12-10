@@ -4,7 +4,13 @@ import { state, SENSORS, watchSensors } from '../store.js';
 
 const offline = computed(() => state.link === 'offline' || state.link === 'opening');
 
-const NAMES = { MQ3: 'MQ-3 · alcohol', MQ135: 'MQ-135 · air quality' };
+const NAMES = {
+  MQ2: 'MQ-2 · combustible gas, smoke',
+  MQ3: 'MQ-3 · alcohol',
+  MQ5: 'MQ-5 · LPG, natural gas',
+  MQ6: 'MQ-6 · LPG, butane',
+  MQ135: 'MQ-135 · air quality',
+};
 const W = 300;
 const H = 80;
 
@@ -50,8 +56,13 @@ function chart(history) {
               v-if="state.sensors[name].error"
               class="alert alert-warning py-2 mt-3 mb-0 small"
             >
-              {{ state.sensors[name].error }}. The ADC runs from the 5 V on J1; check that it is
-              connected.
+              {{ state.sensors[name].error }}.
+              <template v-if="state.sensors[name].error.includes('does not know')">
+                Update its firmware.
+              </template>
+              <template v-else>
+                The ADC runs from the 5 V on J1; check that it is connected.
+              </template>
             </div>
             <template v-for="c in [chart(state.sensors[name].history)]" :key="name">
               <div v-if="c" class="mt-3">

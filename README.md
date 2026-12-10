@@ -7,7 +7,7 @@ of the firmware repo.
 ```sh
 npm install
 npm run dev     # http://localhost:5173
-npm test        # protocol unit tests
+npm test        # unit tests
 npm run build   # static site in dist/
 ```
 
@@ -20,7 +20,8 @@ Close the PlatformIO serial monitor before connecting: only one program can hold
 
 Today it covers `WIFI_CONNECT` with its `ACTION_RESP WIFI_CONNECT` state, `WIFI_SCAN` as a list of
 networks to pick from, `WIFI_TXPOWER` as a Range switch, and a box for sending any request by
-hand. `PUMP` has no card yet.
+hand. `PUMP` has an On/Off page, and the gas sensors (`MQ2`, `MQ3`, `MQ5`,
+`MQ6`, `MQ135`) have a live page and a recorder.
 
 Range is `WIFI_TXPOWER LOW` (8.5 dBm) or `MAX` (19.5 dBm). The board keeps the choice in flash and
 applies it to the next association, so the switch says so; it is read once per connection instead
@@ -53,9 +54,30 @@ Reloading the page takes the port back without the picker, because the browser r
 ports this origin may open; pressing Disconnect clears that, and so does opening the page on
 another origin. The first connection always needs a click.
 
-Pages: `#/` dashboard (empty), `#/wifi`, `#/serial`. The serial port stays open across pages,
+Pages: `#/` dashboard (empty), `#/wifi`, `#/pump`, `#/sensors`, `#/acquisition`, `#/serial`. The serial port stays open across pages,
 because the connection lives in `src/store.js`, not in a component. Add a page by adding a route
 with `meta.title` and `meta.icon` in `src/router.js`; the sidebar picks it up.
+
+## Data acquisition
+
+`#/acquisition` (in Indonesian) records labelled sensor runs and exports all of them as one CSV.
+A run has three phases: `baseline` and `sampel` last until the operator clicks, whatever their
+target duration, and `bilas` stops by itself. Temperature and humidity are typed in by hand.
+
+With "Pompa otomatis" on, the pump sets the phases instead of the clicks: `PUMP OFF` at the start,
+`PUMP ON <sampel + 5>` at the baseline target and `PUMP OFF` at the sampel target, each phase
+changing once the board acks. The 5 s margin makes the board's own limit a backstop for a lost tab
+or cable. A failed request ends the run as `terputus`, and any end of the run sends `PUMP OFF`
+while the port is open. This needs firmware that knows `PUMP ON <seconds>`. There is one relay, so
+during `bilas` the operator moves the hose from the fuel glass to clean air.
+
+Sampling is driven by every second `EVENT HEARTBEAT`, so it stays at 1 Hz in a background tab.
+WiFi polling pauses meanwhile. A failed read leaves empty cells; a read in the second after a
+pump switch is skipped, so that row is missing.
+
+Runs live in this browser's IndexedDB, saved after every row. A run is stored as `terputus` until
+it finishes as `selesai`, so a reload, a closed port or a board reboot leaves it marked
+`terputus` with its rows kept.
 
 ## Layout
 
@@ -64,6 +86,7 @@ with `meta.title` and `meta.icon` in `src/router.js`; the sidebar picks it up.
 | `src/serial/port.js` | Opens the port, splits incoming lines. The only Web Serial code. |
 | `src/serial/protocol.js` | Encoding, line parsing, and one-request-at-a-time queue with timeouts. |
 | `src/store.js` | Device state, heartbeat watchdog, reboot detection, actions. |
+| `src/recorder.js` | Data acquisition: run phases, IndexedDB, CSV. |
 | `src/components/` | Bootstrap UI. |
 | `src/App.vue` | Admin shell: header, sidebar, content area. |
 | `src/router.js` | Routes, hash history. The sidebar is built from this table. |

@@ -3,7 +3,7 @@
 // The board is poll-driven. An action request (WIFI_CONNECT, WIFI_SCAN, PUMP)
 // answers one `ACTION_ACK <name> OK|ERROR` line and nothing else, so the outcome
 // of the action itself is read afterwards with `ACTION_RESP <name>`, which answers
-// an `EVENT` line. A sensor reading (MQ3, MQ135) is asked for by its bare name and
+// an `EVENT` line. A sensor reading (MQ2, MQ3, MQ5, MQ6, MQ135) is asked for by its bare name and
 // answers an `EVENT` line too, or `ACTION_ACK <name> ERROR` when nothing was read.
 // Every line the board prints starts with ACTION_ACK or EVENT.
 

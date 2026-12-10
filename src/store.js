@@ -19,10 +19,10 @@ function deviceName(info) {
   return DEVICE_NAMES[id] ?? id;
 }
 
-// Answered once a second by the poller, so these EVENT lines stay out of the log.
-const POLLED = ['WIFI_CONNECT', 'WIFI_SCAN', 'MQ3', 'MQ135'];
 // Gas sensors, read by their bare name. Each read is a fresh ~10 ms conversion.
-export const SENSORS = ['MQ3', 'MQ135'];
+export const SENSORS = ['MQ2', 'MQ3', 'MQ5', 'MQ6', 'MQ135'];
+// Answered once a second by the poller, so these EVENT lines stay out of the log.
+const POLLED = ['WIFI_CONNECT', 'WIFI_SCAN', ...SENSORS];
 const HISTORY = 300; // 5 min at one read a second
 // Switching the relay sags the 5 V rail the sensors run from: skip reads this long after.
 const PUMP_SETTLE_MS = 1000;
@@ -58,6 +58,11 @@ let lastBeatAt = 0;
 let scanning = false; // the board sweeps every 10 s until WIFI_SCAN OFF
 let sensing = 0; // how many views want the sensors read
 let pumpChangedAt = 0;
+let pumpLimit = null; // fires when the board ends a `PUMP ON <seconds>` by itself
+let sampler = null; // the recorder, while a run is on: { tick, row, leave, lost }
+let sampling = false;
+let reading = false; // a sensor poll awaits its reply
+let beats = 0;
 
 /** A WiFi password is a real credential: it never reaches the log. */
 function mask(text) {
@@ -90,12 +95,18 @@ function onHeartbeat(uptimeMs) {
   if (state.link === 'stale') state.link = 'online';
   // A smaller uptime means the board rebooted, so any query in flight is lost.
   if (previous !== null && uptimeMs < previous) {
+    sampler?.lost(true);
     requester?.reset('the board rebooted');
     Object.assign(state.wifi, BLANK_WIFI);
     // A reboot turns the pump off, and the relay dropping sags the rail like a switch does.
     pumpChangedAt = Date.now();
     refreshWifi();
     refreshPump();
+  }
+  // Every second beat is 1 Hz. Timers would not do: a background tab throttles them.
+  if (sampler) {
+    sampler.tick();
+    if (poller && beats++ % 2 === 0) sample();
   }
 }
 
@@ -105,7 +116,9 @@ function onLine(raw) {
   const { kind, tokens } = line;
   if (kind === 'ack') {
     // A failed sensor poll acks every second; the cards show that error instead.
-    if (!POLLED.includes(tokens[1])) log('rx', raw);
+    // Older firmware acks UNKNOWN to the sensors it lacks.
+    const polled = POLLED.includes(tokens[1]) || (reading && tokens[1] === 'UNKNOWN');
+    if (!polled) log('rx', raw);
     requester?.handleAck(tokens);
     return;
   }
@@ -133,6 +146,8 @@ function onClose(err) {
   if (poller) clearInterval(poller);
   watchdog = null;
   poller = null;
+  sampler?.lost(false);
+  clearTimeout(pumpLimit);
   requester?.reset('the port was closed');
   requester = null;
   link = null;
@@ -152,14 +167,19 @@ function onClose(err) {
 // Chromium then refuses to open it again ("The port is already open."). Hand it back first.
 if (import.meta.hot) import.meta.hot.dispose(() => link?.close());
 
-/** Sends one line and waits for its `ACTION_ACK`, which is all the board promises. */
+/**
+ * Sends one line and waits for its `ACTION_ACK`, which is all the board promises.
+ * Resolves with whether it came and said OK; a failure is left in `state.error`.
+ */
 async function command(line) {
   if (!requester) {
     state.error = 'not connected';
-    return;
+    return false;
   }
   log('tx', line);
   const tokens = line.split(/ +/);
+  // Set before the ack too, so a read queued behind this request is skipped.
+  if (tokens[0] === 'PUMP') pumpChangedAt = Date.now();
   try {
     // ACTION_RESP is answered with an EVENT line, every other request with an ack.
     // A sensor read is answered with an EVENT line too, under its own name.
@@ -171,12 +191,18 @@ async function command(line) {
       : isRead
         ? requester.read(name)
         : requester.send(line));
-    if (tokens[0] === 'PUMP') pumpChangedAt = Date.now();
+    if (tokens[0] === 'PUMP') {
+      pumpChangedAt = Date.now();
+      state.pump = tokens[1];
+      watchPumpLimit(tokens);
+    }
     // onLine keeps the polled EVENT lines out of the log; a hand-typed request
     // for one of them would otherwise look like it got no answer at all.
     if ((isResp || isRead) && POLLED.includes(name)) log('rx', reply.join(' '));
+    return true;
   } catch (err) {
     state.error = err.message;
+    return false;
   }
 }
 
@@ -212,6 +238,7 @@ export async function connect({ port = null } = {}) {
 export async function disconnect() {
   // Deliberate: do not take this port back on the next reload.
   localStorage.removeItem(LAST_PORT_KEY);
+  await sampler?.leave(); // a run may have to turn the pump off first
   const open = link;
   if (!open) return;
   await open.close();
@@ -242,28 +269,66 @@ export async function restoreConnection() {
 }
 
 async function poll() {
+  if (sampler) return; // a run has the line to itself
   await refreshWifi();
   if (scanning) await refreshScan();
-  if (sensing) await readSensors();
+  if (sensing && !requester?.busy) await readSensors();
 }
 
-/** One read of each sensor, unless the pump just moved and the rail is still settling. */
+/**
+ * One read of each sensor: `{ MQ3: { raw, volts }, ... }`, with null for a read that
+ * failed. Returns null when the pump just moved and the rail is still settling.
+ */
 async function readSensors() {
-  if (!requester || requester.busy || Date.now() - pumpChangedAt < PUMP_SETTLE_MS) return;
+  const values = {};
   for (const name of SENSORS) {
-    if (!requester) return;
+    // Checked before each read, because the pump can switch between two of them.
+    if (!requester || Date.now() - pumpChangedAt < PUMP_SETTLE_MS) return null;
     const s = state.sensors[name];
+    values[name] = null;
     try {
+      reading = true;
       const tokens = await requester.read(name);
-      s.raw = Number(tokens[2]);
-      s.volts = Number(tokens[3]);
-      s.error = '';
-      s.history.push({ at: Date.now(), volts: s.volts });
+      const raw = Number(tokens[2]);
+      const volts = Number(tokens[3]);
+      if (!Number.isFinite(raw) || !Number.isFinite(volts)) {
+        throw new Error(`unreadable reply to ${name}`);
+      }
+      values[name] = { raw, volts };
+      Object.assign(s, { raw, volts, error: '' });
+      s.history.push({ at: Date.now(), volts });
       if (s.history.length > HISTORY) s.history.splice(0, s.history.length - HISTORY);
     } catch (err) {
       s.error = err.message;
+    } finally {
+      reading = false;
     }
   }
+  return values;
+}
+
+async function sample() {
+  if (sampling) return;
+  sampling = true;
+  const mine = sampler;
+  const at = Date.now();
+  const values = await readSensors();
+  sampling = false;
+  if (values && sampler === mine) mine?.row(at, values);
+}
+
+/**
+ * Reads the sensors once a second for a run, and stops polling WiFi meanwhile.
+ * `tick()` fires on every heartbeat, `row(at, values)` on every read, `leave()` before
+ * the user closes the port, `lost(rebooted)` when it closed or the board rebooted.
+ */
+export function startSampling(callbacks) {
+  sampler = callbacks;
+  beats = 0;
+}
+
+export function stopSampling() {
+  sampler = null;
 }
 
 /** The sensors are read once a second while some view holds this; call the result to let go. */
@@ -281,11 +346,26 @@ export async function refreshPump() {
   }
 }
 
-/** `ON` or `OFF`. The ack only says the pin moved, so the state is read back after. */
-export async function setPump(on) {
+/** The board announces nothing when a limit runs out, so notice the switch from here. */
+function watchPumpLimit([, , seconds]) {
+  clearTimeout(pumpLimit);
+  if (!seconds) return;
+  pumpLimit = setTimeout(() => {
+    pumpChangedAt = Date.now();
+    pumpLimit = setTimeout(refreshPump, 500);
+  }, seconds * 1000);
+}
+
+/**
+ * Switches the pump, for at most `seconds` when given: the board then turns it off by
+ * itself. Resolves with whether the board acked OK. The ack only says the pin moved, so
+ * the state is read back after.
+ */
+export async function setPump(on, seconds) {
   state.error = '';
-  await command(`PUMP ${on ? 'ON' : 'OFF'}`);
-  await refreshPump();
+  const ok = await command(['PUMP', on ? 'ON' : 'OFF', seconds].filter(Boolean).join(' '));
+  refreshPump();
+  return ok;
 }
 
 /** Asks for the WiFi state. The reply is applied in `onLine`. */
