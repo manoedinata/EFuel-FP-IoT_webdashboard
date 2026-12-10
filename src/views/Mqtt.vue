@@ -1,29 +1,18 @@
 <script setup>
-import { computed, reactive } from 'vue';
-import { state, connect, MQTT_KEY } from '../store.js';
-import { LINK } from '../labels.js';
+import { nextTick, reactive, ref, watch } from 'vue';
+import { state, broker, saveBroker } from '../store.js';
 
-// Filled in only by the dev server, from .env.development.local: a build would publish it.
-const ENV = import.meta.env;
-let saved = {};
-try {
-  saved = JSON.parse(localStorage.getItem(MQTT_KEY)) ?? {};
-} catch {
-  // Unreadable: start empty.
-}
-const form = reactive({
-  url: ENV.VITE_MQTT_URL ?? '',
-  topic: 'efuel/board1',
-  username: ENV.VITE_MQTT_USERNAME ?? '',
-  password: ENV.VITE_MQTT_PASSWORD ?? '',
-  remember: true,
-  ...saved,
-});
+const form = reactive({ ...broker });
+const saved = ref(false);
 
-const here = computed(() => state.via === 'mqtt');
+watch(form, () => (saved.value = false));
 
-function submit() {
-  connect({ mqtt: { ...form, topic: form.topic.replace(/\/+$/, '') } });
+async function submit() {
+  saveBroker(form);
+  Object.assign(form, broker);
+  state.error = '';
+  await nextTick(); // past the watcher
+  saved.value = true;
 }
 </script>
 
@@ -31,14 +20,9 @@ function submit() {
   <div class="row g-4">
     <div class="col-12 col-xl-6">
       <div class="card">
-        <div class="card-header d-flex align-items-center gap-2">
-          <span class="fw-semibold">Broker MQTT</span>
-          <span v-if="here" class="badge" :class="LINK[state.link].css">
-            {{ LINK[state.link].label }}
-          </span>
-        </div>
+        <div class="card-header fw-semibold">Broker MQTT</div>
         <form class="card-body" @submit.prevent="submit">
-          <fieldset class="row g-2" :disabled="state.link !== 'offline'">
+          <div class="row g-2">
             <div class="col-12">
               <label class="form-label small mb-1" for="mqtt-url">Alamat</label>
               <input
@@ -91,17 +75,13 @@ function submit() {
                   Ingat di perangkat ini dan hubungkan otomatis
                 </label>
               </div>
-              <button class="btn btn-primary btn-sm">Hubungkan</button>
+              <button class="btn btn-primary btn-sm">Simpan</button>
+              <span class="small text-success-emphasis ms-2" role="status">{{ saved ? 'Tersimpan.' : '' }}</span>
             </div>
-          </fieldset>
-          <p v-if="state.link !== 'offline' && !here" class="form-text mb-0 mt-3">
-            Board sedang terhubung lewat USB. Putuskan dulu untuk memakai MQTT.
-          </p>
-          <p v-if="here && state.link === 'stale'" class="alert alert-warning py-2 small mb-0 mt-3">
-            Board tidak terhubung ke broker. Halaman ini lanjut sendiri saat board kembali.
-          </p>
+          </div>
           <p class="form-text mb-0 mt-3">
-            Board harus menyala dan terhubung ke WiFi.
+            Untuk terhubung, tekan Hubungkan di kanan atas, lalu pilih MQTT. Board harus menyala dan
+            terhubung ke WiFi. Perubahan berlaku saat terhubung berikutnya.
             Jangan pilih “Ingat” di perangkat umum: kata sandi tersimpan di browser ini.
           </p>
         </form>

@@ -40,11 +40,7 @@ beforeEach(async () => {
     sent: [],
     uptime: 0,
     replies: {
-      MQ2: 'EVENT MQ2 6986 1.310',
-      MQ3: 'EVENT MQ3 3378 0.633',
-      MQ5: 'EVENT MQ5 1000 0.188',
-      MQ6: 'EVENT MQ6 2000 0.375',
-      MQ135: 'EVENT MQ135 4160 0.780',
+      MQ: 'EVENT MQ MQ2 6986 1.310 MQ3 3378 0.633 MQ5 1000 0.188 MQ6 2000 0.375 MQ135 4160 0.780',
       'ACTION_RESP WIFI_CONNECT': 'EVENT WIFI_CONNECT OFF',
       'ACTION_RESP WIFI_TXPOWER': 'EVENT WIFI_TXPOWER LOW 8.50',
       'ACTION_RESP PUMP': 'EVENT PUMP OFF',
@@ -93,7 +89,7 @@ describe('a run', () => {
 
   it('leaves a failed read empty and counts it', async () => {
     await beat(2);
-    board.replies.MQ3 = 'ACTION_ACK MQ3 ERROR';
+    board.replies.MQ = board.replies.MQ.replace('MQ3 3378 0.633', 'MQ3 - -');
     await beat(2);
     const { run } = recorder.rec;
     expect(run.rows.at(-1).values).toEqual({
@@ -104,14 +100,21 @@ describe('a run', () => {
       MQ135: { raw: 4160, volts: 0.78 },
     });
     expect(run.failures).toBe(1);
+    expect(store.state.sensors.MQ3.error).toContain('gagal membaca MQ3');
+    expect(store.state.sensors.MQ5.error).toBe('');
   });
 
-  it('keeps recording, and the log clean, on firmware that lacks a sensor', async () => {
-    board.replies.MQ2 = 'ACTION_ACK UNKNOWN ERROR';
+  it.each([
+    ['ACTION_ACK UNKNOWN ERROR', 'tidak mengenali MQ'], // firmware that lacks the request
+    ['ACTION_ACK MQ ERROR', 'gagal membaca MQ'],
+  ])('keeps recording, and the log clean, on %s', async (ack, error) => {
+    board.replies.MQ = ack;
     await beat(2);
-    expect(recorder.rec.run.rows.at(-1).values).toMatchObject({ MQ2: null, MQ3: { raw: 3378 } });
-    expect(store.state.sensors.MQ2.error).toContain('tidak mengenali MQ2');
-    expect(store.state.log.map((l) => l.text)).not.toContain('ACTION_ACK UNKNOWN ERROR');
+    const { run } = recorder.rec;
+    expect(Object.values(run.rows.at(-1).values)).toEqual(Array(5).fill(null));
+    expect(run.failures).toBe(5);
+    for (const name of store.SENSORS) expect(store.state.sensors[name].error).toContain(error);
+    expect(store.state.log.map((l) => l.text)).not.toContain(ack);
     board.replies.NOPE = 'ACTION_ACK UNKNOWN ERROR';
     await store.sendRaw('NOPE');
     expect(store.state.log.at(-1).text).toBe('ACTION_ACK UNKNOWN ERROR');

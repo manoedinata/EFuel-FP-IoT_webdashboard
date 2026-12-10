@@ -21,7 +21,8 @@ Close the PlatformIO serial monitor before connecting: only one program can hold
 Today it covers `WIFI_CONNECT` with its `ACTION_RESP WIFI_CONNECT` state, `WIFI_SCAN` as a list of
 networks to pick from, `WIFI_TXPOWER` as a Range switch, and a box for sending any request by
 hand. `PUMP` has an On/Off page, and the gas sensors (`MQ2`, `MQ3`, `MQ5`,
-`MQ6`, `MQ135`) have a live page and a recorder.
+`MQ6`, `MQ135`) have a live page and a recorder, which read them all with one `MQ` request. Firmware
+without `MQ` has to be updated.
 
 Range is `WIFI_TXPOWER LOW` (8.5 dBm) or `MAX` (19.5 dBm). The board keeps the choice in flash and
 applies it to the next association, so the switch says so; it is read once per connection instead
@@ -60,8 +61,8 @@ with `meta.title`, `meta.icon` and `meta.description` in `src/router.js`; the si
 
 ## MQTT
 
-`#/mqtt` connects through a broker instead of USB, with the same request and reply lines
-(`src/mqtt.js`). Only one of the two is open at a time. The login stays in this
+The Hubungkan button in the header connects over USB or through an MQTT broker, with the same request
+and reply lines (`src/mqtt.js`). The `#/mqtt` page only saves the broker's settings. Only one of the two is open at a time. The login stays in this
 browser's `localStorage` and the page reconnects by itself, unless "Ingat di perangkat ini" is off:
 then the password is not stored. To skip typing even the first time on your own machine, put `VITE_MQTT_URL`, `VITE_MQTT_USERNAME` and
 `VITE_MQTT_PASSWORD` in `.env.development.local`: git ignores it, and only `npm run dev` reads it.

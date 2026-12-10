@@ -51,9 +51,10 @@ onUnmounted(watchSensors());
           </div>
           <p v-if="state.link === 'offline'" class="small mb-0">
             <template v-if="state.supported">
-              Tekan USB di kanan atas, lalu pilih “USB JTAG/serial debug unit”. Atau pakai MQTT.
+              Tekan Hubungkan di kanan atas, lalu pilih USB atau MQTT. Untuk USB, pilih “USB JTAG/serial
+              debug unit”.
             </template>
-            <template v-else>Hubungkan lewat MQTT, atau buka di Chrome atau Edge untuk USB.</template>
+            <template v-else>Tekan Hubungkan di kanan atas, lalu pilih MQTT. Untuk USB, buka di Chrome atau Edge.</template>
           </p>
           <p v-else-if="state.via === 'mqtt'" class="small text-body-secondary mb-0">Lewat MQTT</p>
           <p v-else class="small mb-0">

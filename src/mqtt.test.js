@@ -37,11 +37,7 @@ beforeEach(async () => {
     sent: [],
     status: true,
     replies: {
-      MQ2: 'EVENT MQ2 6986 1.310',
-      MQ3: 'EVENT MQ3 3378 0.633',
-      MQ5: 'EVENT MQ5 1000 0.188',
-      MQ6: 'EVENT MQ6 2000 0.375',
-      MQ135: 'EVENT MQ135 4160 0.780',
+      MQ: 'EVENT MQ MQ2 6986 1.310 MQ3 3378 0.633 MQ5 1000 0.188 MQ6 2000 0.375 MQ135 4160 0.780',
       'ACTION_RESP WIFI_CONNECT': 'EVENT WIFI_CONNECT OFF',
       'ACTION_RESP WIFI_TXPOWER': 'EVENT WIFI_TXPOWER LOW 8.50',
       'ACTION_RESP PUMP': 'EVENT PUMP OFF',
@@ -97,16 +93,20 @@ describe('over MQTT', () => {
       await store.restoreConnection();
     };
     await store.disconnect();
-    await store.connect({ mqtt: { ...login, remember: true } });
+    store.saveBroker({ ...login, remember: true });
+    await store.connectMqtt();
     await reload();
     expect(store.state.via).toBe('mqtt');
     await store.disconnect();
     await reload();
     expect(store.state.via).toBe('');
-    await store.connect({ mqtt: { ...login, remember: false } });
+    store.saveBroker({ ...login, remember: false });
+    await store.connectMqtt();
+    expect(store.state.via).toBe('mqtt');
     expect(kept['efuel.mqtt']).not.toContain('"p"');
     await reload();
     expect(store.state.via).toBe('');
+    expect(store.brokerReady()).toBe(false);
   });
 
   it('never sends a WiFi password or another USB-only request', async () => {

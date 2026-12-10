@@ -1,10 +1,30 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createRequester, decode, encode, parseLine, parseScan, MAX_LINE } from './protocol.js';
+import { createRequester, decode, encode, parseLine, parseScan, parseSensors, MAX_LINE } from './protocol.js';
 
 describe('encode', () => {
   it('escapes spaces and percent signs', () => {
     expect(encode('My Home #2')).toBe('My%20Home%20#2');
     expect(encode('100% pure')).toBe('100%25%20pure');
+  });
+});
+
+describe('parseSensors', () => {
+  const parse = (line) => parseSensors(parseLine(line).tokens);
+
+  it('finds sensors by name, and takes one it does not know', () => {
+    expect(parse('EVENT MQ MQ3 -1 0.000 MQ2 12128 2.274 MQ9 5 0.001')).toEqual({
+      MQ2: { raw: 12128, volts: 2.274 },
+      MQ3: { raw: -1, volts: 0 },
+      MQ9: { raw: 5, volts: 0.001 },
+    });
+  });
+
+  it('gives null for a sensor that was not read, or was cut off', () => {
+    expect(parse('EVENT MQ MQ2 - - MQ3 1025 0.192 MQ5 107')).toEqual({
+      MQ2: null,
+      MQ3: { raw: 1025, volts: 0.192 },
+      MQ5: null,
+    });
   });
 });
 
@@ -130,6 +150,7 @@ describe('createRequester', () => {
     await Promise.resolve();
     expect(write).toHaveBeenCalledWith('MQ3\n');
     r.handleEvent(['EVENT', 'MQ135', '4160', '0.780']); // not ours
+    r.handleEvent(['EVENT', 'MQ', 'MQ3', '1', '0.000']); // nor this
     r.handleEvent(['EVENT', 'MQ3', '3378', '0.633']);
     expect(await done).toEqual(['EVENT', 'MQ3', '3378', '0.633']);
   });

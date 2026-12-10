@@ -62,7 +62,7 @@ export const router = createRouter({
       meta: {
         title: 'MQTT',
         icon: 'bi-cloud',
-        description: 'Hubungkan dasbor ke board lewat internet.',
+        description: 'Pengaturan broker untuk terhubung ke board lewat internet.',
       },
     },
     {

@@ -1,7 +1,7 @@
 import { reactive } from 'vue';
 import { openPort, grantedPorts, isSupported } from './serial/port.js';
 import { openMqtt } from './mqtt.js';
-import { createRequester, parseLine, parseScan, encode } from './serial/protocol.js';
+import { createRequester, parseLine, parseScan, parseSensors, encode } from './serial/protocol.js';
 
 const LOG_LIMIT = 500;
 const BEAT_TIMEOUT_MS = 1500; // 3 missed beats
@@ -11,7 +11,7 @@ const POLL_MS = 1000; // the board pushes no WiFi state, so ask for it
 // Which port was open when the page was last left, so a reload can take it back.
 const LAST_PORT_KEY = 'efuel.lastPort'; // or { mqtt: true }
 // The broker form, with the password only when the user lets this browser keep it.
-export const MQTT_KEY = 'efuel.mqtt';
+const MQTT_KEY = 'efuel.mqtt';
 // The C3's USB Serial/JTAG peripheral: its descriptors are fixed in silicon, so the
 // board can only be named here. Anything else keeps its ids, to not mislabel it.
 const DEVICE_NAMES = { '303a:1001': 'EFuel-ESP32' };
@@ -23,10 +23,11 @@ function deviceName(info) {
   return DEVICE_NAMES[id] ?? id;
 }
 
-// Gas sensors, read by their bare name. Each read is a fresh ~10 ms conversion.
+// Gas sensors. Each can be read by its bare name; the page reads them all with READ_ALL.
 export const SENSORS = ['MQ2', 'MQ3', 'MQ5', 'MQ6', 'MQ135'];
+const READ_ALL = 'MQ';
 // Answered once a second by the poller, so these EVENT lines stay out of the log.
-const POLLED = ['WIFI_CONNECT', 'WIFI_SCAN', ...SENSORS];
+const POLLED = ['WIFI_CONNECT', 'WIFI_SCAN', READ_ALL, ...SENSORS];
 // The board takes these over USB only. Sent through a broker, a WiFi password would reach
 // everyone who may read the topic, so the page does not try.
 const USB_ONLY = ['WIFI_CONNECT', 'WIFI_DISCONNECT', 'WIFI_SCAN', 'WIFI_TXPOWER'];
@@ -57,6 +58,39 @@ export const state = reactive({
 
 /** What the connect form holds. Picking a network from the scan writes here. */
 export const form = reactive({ ssid: '', auth: '' });
+
+// Filled in only by the dev server, from .env.development.local: a build would publish it.
+const ENV = import.meta.env;
+
+function savedBroker() {
+  try {
+    return JSON.parse(localStorage.getItem(MQTT_KEY));
+  } catch {
+    return null; // unreadable: start empty
+  }
+}
+
+/** The broker the MQTT page saved. `connectMqtt` uses it. */
+export const broker = reactive({
+  url: ENV.VITE_MQTT_URL ?? '',
+  topic: 'efuel/board1',
+  username: ENV.VITE_MQTT_USERNAME ?? '',
+  password: ENV.VITE_MQTT_PASSWORD ?? '',
+  remember: true,
+  ...savedBroker(),
+});
+
+/** Keeps the password out of storage, so only until a reload, unless `remember` is on. */
+export function saveBroker(values) {
+  Object.assign(broker, values, { topic: values.topic.replace(/\/+$/, '') });
+  const { password, ...rest } = broker;
+  localStorage.setItem(MQTT_KEY, JSON.stringify(broker.remember ? broker : rest));
+}
+
+/** A username without its password: it was not remembered. */
+export function brokerReady() {
+  return Boolean(broker.url && broker.topic && (broker.password || !broker.username));
+}
 
 let link = null; // { write, close }
 let boardUp = false; // the MQTT status, when it comes before the connection is ready
@@ -151,7 +185,7 @@ function onLine(raw) {
   const { kind, tokens } = line;
   if (kind === 'ack') {
     // A failed sensor poll acks every second; the cards show that error instead.
-    // Older firmware acks UNKNOWN to the sensors it lacks.
+    // Older firmware acks UNKNOWN to READ_ALL.
     const polled = POLLED.includes(tokens[1]) || (reading && tokens[1] === 'UNKNOWN');
     if (!polled) log('rx', raw);
     const ours = requester?.handleAck(tokens);
@@ -229,7 +263,7 @@ async function command(line) {
     // ACTION_RESP is answered with an EVENT line, every other request with an ack.
     // A sensor read is answered with an EVENT line too, under its own name.
     const isResp = tokens.length === 2 && tokens[0] === 'ACTION_RESP';
-    const isRead = SENSORS.includes(tokens[0]);
+    const isRead = tokens[0] === READ_ALL || SENSORS.includes(tokens[0]);
     const name = isResp ? tokens[1] : tokens[0];
     const reply = await (isResp
       ? requester.query(name)
@@ -251,7 +285,7 @@ async function command(line) {
   }
 }
 
-/** Over USB, or over MQTT when given `{ url, topic, username, password, remember }`. */
+/** Over USB, or over MQTT when given a broker. */
 export async function connect({ port = null, mqtt = null } = {}) {
   if (state.link !== 'offline') return;
   state.error = '';
@@ -268,8 +302,6 @@ export async function connect({ port = null, mqtt = null } = {}) {
     return;
   }
   if (mqtt) {
-    const { password, ...rest } = mqtt;
-    localStorage.setItem(MQTT_KEY, JSON.stringify(mqtt.remember ? mqtt : rest));
     if (mqtt.remember) localStorage.setItem(LAST_PORT_KEY, JSON.stringify({ mqtt: true }));
     else localStorage.removeItem(LAST_PORT_KEY);
     state.via = 'mqtt';
@@ -291,6 +323,11 @@ export async function connect({ port = null, mqtt = null } = {}) {
   setTimeout(() => {
     if (state.link !== 'offline') startPolling();
   }, OPEN_SETTLE_MS);
+}
+
+/** Over MQTT, through the saved broker. */
+export function connectMqtt() {
+  return connect({ mqtt: { ...broker } });
 }
 
 function startPolling() {
@@ -321,8 +358,7 @@ export async function restoreConnection() {
   try {
     want = JSON.parse(saved);
     if (want.mqtt) {
-      const mqtt = JSON.parse(localStorage.getItem(MQTT_KEY));
-      if (mqtt?.password) await connect({ mqtt });
+      if (broker.remember && brokerReady()) await connectMqtt();
       return;
     }
   } catch {
@@ -349,33 +385,33 @@ async function poll() {
 }
 
 /**
- * One read of each sensor: `{ MQ3: { raw, volts }, ... }`, with null for a read that
+ * One read of every sensor: `{ MQ3: { raw, volts }, ... }`, with null for a read that
  * failed. Returns null when the pump just moved and the rail is still settling.
  */
 async function readSensors() {
+  if (!requester || Date.now() - pumpChangedAt < PUMP_SETTLE_MS) return null;
+  const cards = state.sensors; // a disconnect meanwhile replaces it
+  let read = {};
+  let error = '';
+  reading = true;
+  try {
+    read = parseSensors(await requester.read(READ_ALL));
+  } catch (err) {
+    error = err.message;
+  }
+  reading = false;
   const values = {};
   for (const name of SENSORS) {
-    // Checked before each read, because the pump can switch between two of them.
-    if (!requester || Date.now() - pumpChangedAt < PUMP_SETTLE_MS) return null;
-    const s = state.sensors[name];
-    values[name] = null;
-    try {
-      reading = true;
-      const tokens = await requester.read(name);
-      const raw = Number(tokens[2]);
-      const volts = Number(tokens[3]);
-      if (!Number.isFinite(raw) || !Number.isFinite(volts)) {
-        throw new Error(`balasan ${name} tidak terbaca`);
-      }
-      values[name] = { raw, volts };
-      Object.assign(s, { raw, volts, error: '' });
-      s.history.push({ at: Date.now(), volts });
-      if (s.history.length > HISTORY) s.history.splice(0, s.history.length - HISTORY);
-    } catch (err) {
-      s.error = err.message;
-    } finally {
-      reading = false;
+    const s = cards[name];
+    values[name] = read[name] ?? null;
+    if (!values[name]) {
+      s.error = error || `board gagal membaca ${name}`;
+      continue;
     }
+    const { raw, volts } = values[name];
+    Object.assign(s, { raw, volts, error: '' });
+    s.history.push({ at: Date.now(), volts });
+    if (s.history.length > HISTORY) s.history.splice(0, s.history.length - HISTORY);
   }
   return values;
 }

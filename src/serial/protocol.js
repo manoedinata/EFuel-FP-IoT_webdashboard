@@ -4,7 +4,7 @@
 // answers one `ACTION_ACK <name> OK|ERROR` line and nothing else, so the outcome
 // of the action itself is read afterwards with `ACTION_RESP <name>`, which answers
 // an `EVENT` line. A sensor reading (MQ2, MQ3, MQ5, MQ6, MQ135) is asked for by its bare name and
-// answers an `EVENT` line too, or `ACTION_ACK <name> ERROR` when nothing was read.
+// answers an `EVENT` line too, or `ACTION_ACK <name> ERROR` when nothing was read. MQ reads them all.
 // Every line the board prints starts with ACTION_ACK or EVENT. Replies go to the USB and
 // MQTT hosts alike, so a line may answer another host's request.
 
@@ -51,6 +51,20 @@ export function parseScan(tokens) {
     });
   }
   return { status, ageMs: Number(tokens[4]), networks };
+}
+
+/**
+ * Reads `EVENT MQ <name> <raw> <volts> ...` into `{ MQ3: { raw, volts }, ... }`. A sensor
+ * that could not be read (`<name> - -`) is null.
+ */
+export function parseSensors(tokens) {
+  const values = {};
+  for (let i = 2; i < tokens.length; i += 3) {
+    const raw = Number(tokens[i + 1]);
+    const volts = Number(tokens[i + 2]);
+    values[tokens[i]] = Number.isFinite(raw) && Number.isFinite(volts) ? { raw, volts } : null;
+  }
+  return values;
 }
 
 /** `null` for a blank line. `kind: 'other'` is boot or debug output. */
@@ -139,7 +153,7 @@ export function createRequester(
       return enqueue({ line: `ACTION_RESP ${name}`, name, wants: 'event' });
     },
 
-    /** Reads one sensor now. Resolves with the tokens of its `EVENT` reply. */
+    /** Reads one sensor now, or all of them with `MQ`. Resolves with the tokens of its `EVENT` reply. */
     read(name) {
       return enqueue({ line: name, name, wants: 'event' });
     },
