@@ -14,11 +14,13 @@ import {
   localIso,
 } from '../recorder.js';
 import RunChart from '../components/RunChart.vue';
+import RunTable from '../components/RunTable.vue';
 
 const NAMES = { baseline: 'Baseline', sampel: 'Sampel', bilas: 'Bilas' };
 const NEXT = { baseline: 'Sampel sudah dipasang', sampel: 'Sampel sudah diangkat' };
 
 const deleting = ref(''); // the run whose delete button was pressed once
+const viewing = ref(''); // the saved run whose table is open
 
 const elapsed = computed(() =>
   Math.max(0, Math.floor((rec.now - rec.run.phaseAt[rec.run.phase]) / 1000)),
@@ -180,6 +182,7 @@ function remove(id) {
             <div v-if="rec.run.failures" class="alert alert-warning py-2 small">
               {{ rec.run.failures }} pembacaan sensor gagal. Periksa 5 V di J1 dan versi firmware.
             </div>
+            <RunTable class="mb-3" :run="rec.run" :latest="60" />
             <RunChart
               v-for="name in SENSORS"
               :key="name"
@@ -220,37 +223,50 @@ function remove(id) {
                 <th scope="col">Status</th>
                 <th scope="col" class="text-end">Baris</th>
                 <th scope="col" class="text-end">Gagal</th>
-                <th scope="col"><span class="visually-hidden">Hapus</span></th>
+                <th scope="col"><span class="visually-hidden">Aksi</span></th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="run in rec.runs" :key="run.id">
-                <td class="font-monospace small">{{ run.id }}</td>
-                <td>{{ run.label }}</td>
-                <td>{{ run.operator || '—' }}</td>
-                <td>
-                  <span
-                    class="badge"
-                    :class="run.status === 'selesai' ? 'text-bg-success' : 'text-bg-warning'"
-                  >
-                    {{ run.status }}
-                  </span>
-                </td>
-                <td class="text-end font-monospace">{{ run.rows.length }}</td>
-                <td class="text-end font-monospace">{{ run.failures }}</td>
-                <td class="text-end">
-                  <button
-                    class="btn btn-sm"
-                    :class="deleting === run.id ? 'btn-danger' : 'btn-outline-danger'"
-                    :aria-label="`Hapus run ${run.id}`"
-                    @click="remove(run.id)"
-                    @blur="deleting = ''"
-                  >
-                    <template v-if="deleting === run.id">Yakin hapus?</template>
-                    <i v-else class="bi bi-trash"></i>
-                  </button>
-                </td>
-              </tr>
+              <template v-for="run in rec.runs" :key="run.id">
+                <tr>
+                  <td class="font-monospace small">{{ run.id }}</td>
+                  <td>{{ run.label }}</td>
+                  <td>{{ run.operator || '—' }}</td>
+                  <td>
+                    <span
+                      class="badge"
+                      :class="run.status === 'selesai' ? 'text-bg-success' : 'text-bg-warning'"
+                    >
+                      {{ run.status }}
+                    </span>
+                  </td>
+                  <td class="text-end font-monospace">{{ run.rows.length }}</td>
+                  <td class="text-end font-monospace">{{ run.failures }}</td>
+                  <td class="text-end text-nowrap">
+                    <button
+                      class="btn btn-sm btn-outline-secondary me-1"
+                      :aria-label="`Tabel run ${run.id}`"
+                      :aria-expanded="viewing === run.id"
+                      @click="viewing = viewing === run.id ? '' : run.id"
+                    >
+                      <i class="bi bi-table"></i>
+                    </button>
+                    <button
+                      class="btn btn-sm"
+                      :class="deleting === run.id ? 'btn-danger' : 'btn-outline-danger'"
+                      :aria-label="`Hapus run ${run.id}`"
+                      @click="remove(run.id)"
+                      @blur="deleting = ''"
+                    >
+                      <template v-if="deleting === run.id">Yakin hapus?</template>
+                      <i v-else class="bi bi-trash"></i>
+                    </button>
+                  </td>
+                </tr>
+                <tr v-if="viewing === run.id">
+                  <td colspan="7"><RunTable :run="run" /></td>
+                </tr>
+              </template>
             </tbody>
           </table>
         </div>

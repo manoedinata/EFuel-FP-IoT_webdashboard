@@ -79,6 +79,9 @@ Runs live in this browser's IndexedDB, saved after every row. A run is stored as
 it finishes as `selesai`, so a reload, a closed port or a board reboot leaves it marked
 `terputus` with its rows kept.
 
+Readings also show as a table, one row per sample with each sensor's volts: the latest 60 rows
+while recording, and every row of a saved run from its table button. The CSV has the raw counts too.
+
 ## Layout
 
 | Path | What it does |
