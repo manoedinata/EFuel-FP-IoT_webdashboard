@@ -23,7 +23,7 @@ function cell(value) {
     :style="{ maxHeight: latest ? '14rem' : '24rem' }"
     tabindex="0"
     role="region"
-    :aria-label="`Tabel pembacaan run ${run.id}`"
+    :aria-label="`Tabel pembacaan rekaman ${run.id}`"
   >
     <table class="table table-sm table-striped small text-nowrap mb-0">
       <thead style="position: sticky; top: 0">

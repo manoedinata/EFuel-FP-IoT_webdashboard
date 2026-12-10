@@ -22,7 +22,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <a href="#main-content" class="skip-link">Lompat ke konten utama</a>
 
   <div class="admin-app">
     <div id="admin-wrapper" class="admin-wrapper">
@@ -38,7 +38,7 @@ onMounted(() => {
               class="hamburger-menu"
               type="button"
               data-sidebar-toggle
-              aria-label="Toggle sidebar"
+              aria-label="Buka atau tutup menu"
             >
               <i class="bi bi-list"></i>
             </button>
@@ -48,8 +48,8 @@ onMounted(() => {
               <button
                 class="btn btn-outline-secondary"
                 type="button"
-                title="Toggle theme"
-                aria-label="Toggle theme"
+                title="Ganti tema"
+                aria-label="Ganti tema"
                 @click="theme?.toggleTheme()"
               >
                 <i class="bi bi-sun-fill theme-icon-light"></i>
@@ -87,12 +87,12 @@ onMounted(() => {
           </div>
 
           <div v-if="!state.supported" class="alert alert-danger">
-            This browser has no Web Serial API. Open the dashboard in Chrome, Edge or another
-            Chromium browser.
+            Browser ini tidak mendukung Web Serial. Buka dasbor di Chrome, Edge, atau browser
+            Chromium lain.
           </div>
           <div v-else-if="state.error" class="alert alert-warning d-flex">
             <span>{{ state.error }}</span>
-            <button class="btn-close ms-auto" aria-label="Dismiss" @click="state.error = ''"></button>
+            <button class="btn-close ms-auto" aria-label="Tutup" @click="state.error = ''"></button>
           </div>
 
           <RouterView />
@@ -101,7 +101,7 @@ onMounted(() => {
 
       <footer class="admin-footer">
         <div class="container-fluid">
-          <p class="mb-0 text-muted">EFuel dashboard &middot; theme by Colorlib (Metis, MIT)</p>
+          <p class="mb-0 text-muted">Dasbor EFuel &middot; tema oleh Colorlib (Metis, MIT)</p>
         </div>
       </footer>
     </div>

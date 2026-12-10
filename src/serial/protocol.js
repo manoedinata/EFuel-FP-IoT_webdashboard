@@ -75,7 +75,7 @@ export function createRequester(
 
   function tooLong(line) {
     return line.length + 1 > MAX_LINE
-      ? new Error(`request is longer than ${MAX_LINE} characters`)
+      ? new Error(`permintaan melebihi ${MAX_LINE} karakter`)
       : null;
   }
 
@@ -106,7 +106,7 @@ export function createRequester(
     const job = queue[0];
     timer = setTimer(() => {
       timer = null;
-      queue.shift().reject(new Error(`timeout waiting for a reply to ${job.line}`));
+      queue.shift().reject(new Error(`board tidak menjawab ${job.line}`));
       pump();
     }, timeoutMs);
     Promise.resolve()
@@ -158,7 +158,7 @@ export function createRequester(
       if (job.wants === 'event') {
         // A query is acked only for an unknown name; a sensor read, when the ADC is silent.
         const why =
-          tokens[1] === job.name ? `the board could not read ${job.name}` : `the board does not know ${job.name}`;
+          tokens[1] === job.name ? `board gagal membaca ${job.name}` : `board tidak mengenali ${job.name}`;
         settle((resolve, reject) => reject(new Error(why)));
         return;
       }
@@ -167,7 +167,7 @@ export function createRequester(
         return;
       }
       const what = tokens[1] === 'UNKNOWN' ? job.line.split(' ')[0] : tokens[1];
-      settle((resolve, reject) => reject(new Error(`the board rejected ${what}`)));
+      settle((resolve, reject) => reject(new Error(`board menolak ${what}`)));
     },
 
     /** Drop everything in flight: port closed, or the board rebooted. */

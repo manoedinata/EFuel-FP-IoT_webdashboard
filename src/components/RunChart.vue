@@ -64,7 +64,7 @@ function point(event) {
       class="w-100 border rounded d-block"
       style="height: 140px"
       role="img"
-      :aria-label="`Tegangan ${sensor} selama run`"
+      :aria-label="`Tegangan ${sensor} selama rekaman`"
       @pointermove="point"
       @pointerleave="hover = null"
     >

@@ -46,7 +46,7 @@ export async function openPort({ onLine, onClose, port: granted = null }) {
     } catch (e) {
       err = e;
     }
-    onClose(closing ? null : err || new Error('serial port closed'));
+    onClose(closing ? null : err || new Error('port serial tertutup'));
   })();
 
   return {

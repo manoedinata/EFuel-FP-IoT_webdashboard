@@ -60,7 +60,7 @@ with `meta.title`, `meta.icon` and `meta.description` in `src/router.js`; the si
 
 ## Data acquisition
 
-`#/acquisition` (in Indonesian) records labelled sensor runs and exports all of them as one CSV.
+`#/acquisition` records labelled sensor runs and exports all of them as one CSV.
 A run has three phases: `baseline` and `sampel` last until the operator clicks, whatever their
 target duration, and `bilas` stops by itself. Temperature and humidity are typed in by hand.
 

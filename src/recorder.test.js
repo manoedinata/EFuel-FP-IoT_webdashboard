@@ -110,7 +110,7 @@ describe('a run', () => {
     board.replies.MQ2 = 'ACTION_ACK UNKNOWN ERROR';
     await beat(2);
     expect(recorder.rec.run.rows.at(-1).values).toMatchObject({ MQ2: null, MQ3: { raw: 3378 } });
-    expect(store.state.sensors.MQ2.error).toContain('does not know MQ2');
+    expect(store.state.sensors.MQ2.error).toContain('tidak mengenali MQ2');
     expect(store.state.log.map((l) => l.text)).not.toContain('ACTION_ACK UNKNOWN ERROR');
     board.replies.NOPE = 'ACTION_ACK UNKNOWN ERROR';
     await store.sendRaw('NOPE');

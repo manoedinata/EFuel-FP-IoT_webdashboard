@@ -106,7 +106,7 @@ async function switchPump() {
     return;
   }
   fail(`Pompa gagal ${on ? 'dinyalakan' : 'dimatikan'}: ${state.error}.`);
-  if (on && state.error.includes('rejected')) fail('Firmware board mungkin perlu diperbarui.');
+  if (on && state.error.includes('menolak')) fail('Firmware board mungkin perlu diperbarui.');
   finish('terputus');
 }
 
@@ -177,7 +177,7 @@ async function save() {
   try {
     await withRuns('readwrite', (store) => store.put(run));
   } catch (err) {
-    fail(`Run gagal disimpan di browser: ${err.message}`);
+    fail(`Rekaman gagal disimpan di browser: ${err.message}`);
   }
 }
 
@@ -191,7 +191,7 @@ export async function loadRuns() {
     rec.runs = all.filter((run) => run.id !== rec.run?.id).reverse();
   } catch (err) {
     loaded = false;
-    fail(`Daftar run gagal dibaca: ${err.message}`);
+    fail(`Daftar rekaman gagal dibaca: ${err.message}`);
   }
 }
 
@@ -200,7 +200,7 @@ export async function removeRun(id) {
     await withRuns('readwrite', (store) => store.delete(id));
     rec.runs = rec.runs.filter((run) => run.id !== id);
   } catch (err) {
-    fail(`Run gagal dihapus: ${err.message}`);
+    fail(`Rekaman gagal dihapus: ${err.message}`);
   }
 }
 

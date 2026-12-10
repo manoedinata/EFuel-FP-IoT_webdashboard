@@ -28,18 +28,18 @@ function time(at) {
 <template>
   <div class="card">
     <div class="card-header d-flex align-items-center">
-      <span class="fw-semibold">Serial log</span>
-      <span class="text-body-secondary small ms-2">heartbeats and WiFi polling hidden</span>
+      <span class="fw-semibold">Log serial</span>
+      <span class="text-body-secondary small ms-2">heartbeat dan polling tidak ditampilkan</span>
       <button
         class="btn btn-sm btn-outline-secondary ms-auto"
         :disabled="!state.log.length"
         @click="state.log.length = 0"
       >
-        Clear
+        Bersihkan
       </button>
     </div>
     <div ref="box" class="card-body font-monospace small log overflow-auto">
-      <p v-if="!state.log.length" class="text-body-secondary mb-0">No lines yet.</p>
+      <p v-if="!state.log.length" class="text-body-secondary mb-0">Belum ada baris.</p>
       <div v-for="(entry, i) in state.log" :key="i" class="text-nowrap">
         <span class="text-body-secondary">{{ time(entry.at) }}</span>
         <span :class="entry.dir === 'tx' ? 'text-info' : 'text-body-secondary'">
@@ -58,7 +58,7 @@ function time(at) {
           autocomplete="off"
         />
         <button class="btn btn-sm btn-outline-primary" :disabled="offline">
-          Send
+          Kirim
         </button>
       </form>
     </div>

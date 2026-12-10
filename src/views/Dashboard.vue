@@ -51,12 +51,12 @@ onUnmounted(watchSensors());
           </div>
           <p v-if="state.link === 'offline'" class="small mb-0">
             <template v-if="state.supported">
-              Press Connect at the top right, then pick “USB JTAG/serial debug unit”.
+              Tekan Hubungkan di kanan atas, lalu pilih “USB JTAG/serial debug unit”.
             </template>
-            <template v-else>Needs Chrome, Edge or another Chromium browser.</template>
+            <template v-else>Perlu Chrome, Edge, atau browser Chromium lain.</template>
           </p>
           <p v-else class="small mb-0">
-            <span class="text-body-secondary">Up</span>
+            <span class="text-body-secondary">Aktif</span>
             <span class="font-monospace ms-2">{{ uptime(state.uptimeMs) || '—' }}</span>
           </p>
         </div>
@@ -66,11 +66,11 @@ onUnmounted(watchSensors());
         <div class="card-body p-3">
           <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
             <RouterLink to="/pump" class="stretched-link fw-semibold link-body-emphasis text-decoration-none">
-              Pump
+              Pompa
             </RouterLink>
             <span class="badge ms-auto" :class="pump.css">{{ pump.label }}</span>
           </div>
-          <p class="small text-body-secondary mb-0">As last commanded, not measured.</p>
+          <p class="small text-body-secondary mb-0">Perintah terakhir, bukan hasil pengukuran.</p>
         </div>
       </div>
 
@@ -89,7 +89,7 @@ onUnmounted(watchSensors());
         </div>
       </div>
 
-      <div class="card" lang="id">
+      <div class="card">
         <div class="card-body p-3">
           <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
             <RouterLink to="/acquisition" class="stretched-link fw-semibold link-body-emphasis text-decoration-none">
@@ -105,9 +105,9 @@ onUnmounted(watchSensors());
           <p v-else-if="last" class="small text-break mb-0">
             Terakhir: {{ last.label }} <span class="font-monospace">{{ last.id }}</span>
             ({{ last.status }}).
-            <span class="text-body-secondary">{{ rec.runs.length }} run tersimpan.</span>
+            <span class="text-body-secondary">{{ rec.runs.length }} rekaman tersimpan.</span>
           </p>
-          <p v-else class="small text-body-secondary mb-0">Belum ada run tersimpan.</p>
+          <p v-else class="small text-body-secondary mb-0">Belum ada rekaman tersimpan.</p>
         </div>
       </div>
     </div>

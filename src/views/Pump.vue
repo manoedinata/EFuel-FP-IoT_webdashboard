@@ -13,18 +13,18 @@ const status = computed(() => PUMP[state.pump] ?? PUMP.UNKNOWN);
     <div class="col-12 col-xl-6">
       <div class="card">
         <div class="card-header d-flex align-items-center gap-2">
-          <span class="fw-semibold">Pump</span>
+          <span class="fw-semibold">Pompa</span>
           <span class="badge" :class="status.css">{{ status.label }}</span>
           <button
             class="btn btn-sm btn-outline-secondary ms-auto"
             :disabled="offline"
             @click="refreshPump"
           >
-            Refresh
+            Segarkan
           </button>
         </div>
         <div class="card-body">
-          <div class="btn-group" role="group" aria-label="Pump">
+          <div class="btn-group" role="group" aria-label="Pompa">
             <button
               type="button"
               class="btn"
@@ -32,7 +32,7 @@ const status = computed(() => PUMP[state.pump] ?? PUMP.UNKNOWN);
               :disabled="offline"
               @click="setPump(false)"
             >
-              <i class="bi bi-stop-fill me-1"></i>Off
+              <i class="bi bi-stop-fill me-1"></i>Matikan
             </button>
             <button
               type="button"
@@ -41,12 +41,13 @@ const status = computed(() => PUMP[state.pump] ?? PUMP.UNKNOWN);
               :disabled="offline"
               @click="setPump(true)"
             >
-              <i class="bi bi-play-fill me-1"></i>On
+              <i class="bi bi-play-fill me-1"></i>Nyalakan
             </button>
           </div>
           <p class="form-text mb-0 mt-3">
-            This is what the board last told the relay, not a measurement: with no 5 V on J1 the
-            relay does not move, and the board cannot tell. The pump is off after every reboot.
+            Ini perintah terakhir board ke relay, bukan hasil pengukuran: tanpa 5 V di J1 relay
+            tidak bergerak, dan board tidak mengetahuinya. Pompa selalu mati setelah board menyala
+            ulang.
           </p>
         </div>
       </div>

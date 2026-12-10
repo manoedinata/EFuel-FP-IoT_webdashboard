@@ -13,7 +13,7 @@ const uptime = computed(() => format(state.uptimeMs));
     state.device
   }}</span>
   <span v-if="uptime" class="font-monospace text-body-secondary small d-none d-md-inline"
-    >up {{ uptime }}</span
+    >aktif {{ uptime }}</span
   >
   <span class="badge" :class="badge.css">{{ badge.label }}</span>
   <button
@@ -22,9 +22,9 @@ const uptime = computed(() => format(state.uptimeMs));
     :disabled="!state.supported"
     @click="connect"
   >
-    <i class="bi bi-power me-1"></i>Connect
+    <i class="bi bi-power me-1"></i>Hubungkan
   </button>
   <button v-else class="btn btn-outline-secondary btn-sm" @click="disconnect">
-    <i class="bi bi-power me-1"></i>Disconnect
+    <i class="bi bi-power me-1"></i>Putuskan
   </button>
 </template>

@@ -6,14 +6,14 @@ const offline = computed(() => state.link === 'offline' || state.link === 'openi
 
 const STATUS = {
   RESULT: '',
-  SCANNING: 'Sweeping…',
-  OFF: 'Not scanning.',
-  FAILED: 'The last sweep found nothing.',
+  SCANNING: 'Memindai…',
+  OFF: 'Tidak memindai.',
+  FAILED: 'Pemindaian terakhir tidak menemukan jaringan.',
 };
 
 const age = computed(() => {
   const ms = state.scan.ageMs;
-  return ms === null ? '' : `${Math.round(ms / 1000)} s old`;
+  return ms === null ? '' : `${Math.round(ms / 1000)} detik lalu`;
 });
 
 /** Four bars over the usable range: -50 dBm and up is full, -90 and below is one. */
@@ -40,28 +40,28 @@ watch(
 <template>
   <div class="card">
     <div class="card-header d-flex align-items-center gap-2">
-      <span class="fw-semibold">Networks</span>
+      <span class="fw-semibold">Jaringan</span>
       <span v-if="age" class="text-body-secondary small">{{ age }}</span>
       <span v-else class="text-body-secondary small">{{ STATUS[state.scan.status] }}</span>
       <button class="btn btn-sm btn-outline-secondary ms-auto" :disabled="offline" @click="rescan">
-        <i class="bi bi-arrow-clockwise me-1"></i>Rescan
+        <i class="bi bi-arrow-clockwise me-1"></i>Pindai ulang
       </button>
     </div>
 
     <div v-if="state.wifi.status === 'CONNECTED'" class="alert alert-warning rounded-0 mb-0 small">
-      Each sweep leaves the network for a moment, so the board drops its connection while this list
-      is open.
+      Tiap pemindaian meninggalkan jaringan sebentar, jadi koneksi board terputus selama daftar
+      ini terbuka.
     </div>
 
     <ul class="list-group list-group-flush">
       <li v-if="offline" class="list-group-item text-body-secondary small">
-        Connect the board to scan.
+        Hubungkan board untuk memindai.
       </li>
       <li
         v-else-if="!state.scan.networks.length"
         class="list-group-item text-body-secondary small"
       >
-        {{ state.scan.status === 'SCANNING' ? 'Sweeping…' : 'No networks yet.' }}
+        {{ state.scan.status === 'SCANNING' ? 'Memindai…' : 'Belum ada jaringan.' }}
       </li>
       <li v-for="net in state.scan.networks" :key="net.ssid" class="list-group-item p-0">
         <button
@@ -71,14 +71,14 @@ watch(
         >
           <i class="bi" :class="`bi-reception-${bars(net.rssi)}`" aria-hidden="true"></i>
           <span class="text-truncate">{{ net.ssid }}</span>
-          <i v-if="net.auth !== 'OPEN'" class="bi bi-lock text-body-secondary" title="Needs a password"></i>
+          <i v-if="net.auth !== 'OPEN'" class="bi bi-lock text-body-secondary" title="Perlu kata sandi"></i>
           <span class="ms-auto font-monospace small text-body-secondary">{{ net.rssi }} dBm</span>
         </button>
       </li>
     </ul>
 
     <div class="card-footer small text-body-secondary">
-      Hidden networks never show up here: type the SSID below instead.
+      Jaringan tersembunyi tidak muncul di sini: ketik SSID-nya di formulir WiFi.
     </div>
   </div>
 </template>

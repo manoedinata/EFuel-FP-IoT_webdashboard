@@ -13,7 +13,7 @@ const LAST_PORT_KEY = 'efuel.lastPort';
 const DEVICE_NAMES = { '303a:1001': 'EFuel-ESP32' };
 
 function deviceName(info) {
-  if (!info?.usbVendorId) return 'Serial device';
+  if (!info?.usbVendorId) return 'Perangkat serial';
   const hex = (n) => n.toString(16).padStart(4, '0');
   const id = `${hex(info.usbVendorId)}:${hex(info.usbProductId)}`;
   return DEVICE_NAMES[id] ?? id;
@@ -96,7 +96,7 @@ function onHeartbeat(uptimeMs) {
   // A smaller uptime means the board rebooted, so any query in flight is lost.
   if (previous !== null && uptimeMs < previous) {
     sampler?.lost(true);
-    requester?.reset('the board rebooted');
+    requester?.reset('board menyala ulang');
     Object.assign(state.wifi, BLANK_WIFI);
     // A reboot turns the pump off, and the relay dropping sags the rail like a switch does.
     pumpChangedAt = Date.now();
@@ -148,7 +148,7 @@ function onClose(err) {
   poller = null;
   sampler?.lost(false);
   clearTimeout(pumpLimit);
-  requester?.reset('the port was closed');
+  requester?.reset('port ditutup');
   requester = null;
   link = null;
   scanning = false;
@@ -173,7 +173,7 @@ if (import.meta.hot) import.meta.hot.dispose(() => link?.close());
  */
 async function command(line) {
   if (!requester) {
-    state.error = 'not connected';
+    state.error = 'board belum terhubung';
     return false;
   }
   log('tx', line);
@@ -292,7 +292,7 @@ async function readSensors() {
       const raw = Number(tokens[2]);
       const volts = Number(tokens[3]);
       if (!Number.isFinite(raw) || !Number.isFinite(volts)) {
-        throw new Error(`unreadable reply to ${name}`);
+        throw new Error(`balasan ${name} tidak terbaca`);
       }
       values[name] = { raw, volts };
       Object.assign(s, { raw, volts, error: '' });

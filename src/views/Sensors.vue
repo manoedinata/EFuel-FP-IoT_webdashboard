@@ -6,11 +6,11 @@ import SensorChart from '../components/SensorChart.vue';
 const offline = computed(() => state.link === 'offline' || state.link === 'opening');
 
 const NAMES = {
-  MQ2: 'MQ-2 · combustible gas, smoke',
-  MQ3: 'MQ-3 · alcohol',
-  MQ5: 'MQ-5 · LPG, natural gas',
-  MQ6: 'MQ-6 · LPG, butane',
-  MQ135: 'MQ-135 · air quality',
+  MQ2: 'MQ-2 · gas mudah terbakar, asap',
+  MQ3: 'MQ-3 · alkohol',
+  MQ5: 'MQ-5 · LPG, gas alam',
+  MQ6: 'MQ-6 · LPG, butana',
+  MQ135: 'MQ-135 · kualitas udara',
 };
 
 // Read only while this page is open: each read shares the line with the WiFi poll.
@@ -26,7 +26,7 @@ onUnmounted(watchSensors());
           <span class="text-body-secondary small font-monospace ms-auto">{{ name }}</span>
         </div>
         <div class="card-body d-flex flex-column py-2">
-          <p v-if="offline" class="text-body-secondary small mb-0">Connect the board to read.</p>
+          <p v-if="offline" class="text-body-secondary small mb-0">Hubungkan board untuk membaca.</p>
           <template v-else>
             <div class="d-flex align-items-baseline gap-3">
               <span class="h3 mb-0 font-monospace">
@@ -34,7 +34,7 @@ onUnmounted(watchSensors());
               </span>
               <span class="text-body-secondary">V</span>
               <span class="ms-auto small text-body-secondary font-monospace">
-                raw {{ state.sensors[name].raw ?? '—' }}
+                mentah {{ state.sensors[name].raw ?? '—' }}
               </span>
             </div>
             <div
@@ -42,11 +42,11 @@ onUnmounted(watchSensors());
               class="alert alert-warning py-2 mt-2 mb-0 small"
             >
               {{ state.sensors[name].error }}.
-              <template v-if="state.sensors[name].error.includes('does not know')">
-                Update its firmware.
+              <template v-if="state.sensors[name].error.includes('tidak mengenali')">
+                Perbarui firmware-nya.
               </template>
               <template v-else>
-                The ADC runs from the 5 V on J1; check that it is connected.
+                ADC memakai 5 V dari J1; pastikan tersambung.
               </template>
             </div>
             <SensorChart :name="name" :history="state.sensors[name].history" />
@@ -56,10 +56,10 @@ onUnmounted(watchSensors());
     </div>
     <div>
       <p class="form-text mb-0">
-        Read once a second while this page is open. A higher voltage means more gas; the sensors
-        are not calibrated, so there is no ppm. Let the heaters run several minutes before trusting
-        a reading. Reads in the second after the pump switches are skipped, because the relay sags
-        the 5 V rail.
+        Dibaca tiap detik selama halaman ini terbuka. Tegangan lebih tinggi berarti gas lebih
+        banyak; sensor belum dikalibrasi, jadi tidak ada ppm. Biarkan pemanas menyala beberapa
+        menit sebelum mempercayai hasilnya. Pembacaan dilewati selama satu detik setelah pompa
+        berganti, karena relay menurunkan tegangan 5 V sesaat.
       </p>
     </div>
   </div>

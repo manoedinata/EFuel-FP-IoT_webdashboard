@@ -51,7 +51,7 @@ function remove(id) {
 </script>
 
 <template>
-  <div class="row g-4" lang="id">
+  <div class="row g-4">
     <div v-if="rec.error" class="col-12">
       <div class="alert alert-danger d-flex mb-0" role="alert">
         <span>{{ rec.error }}</span>
@@ -61,7 +61,7 @@ function remove(id) {
 
     <div class="col-12 col-xl-5">
       <div class="card">
-        <div class="card-header fw-semibold">Run baru</div>
+        <div class="card-header fw-semibold">Rekaman baru</div>
         <form class="card-body" autocomplete="off" @submit.prevent="start">
           <fieldset class="row g-2" :disabled="!!rec.run || rec.starting">
             <div class="col-12 col-sm-6">
@@ -149,7 +149,7 @@ function remove(id) {
         </div>
         <div class="card-body">
           <p v-if="!rec.run" class="text-body-secondary small mb-0">
-            Belum ada run yang berjalan. Isi formulir, lalu tekan Mulai.
+            Belum ada rekaman yang berjalan. Isi formulir, lalu tekan Mulai.
           </p>
           <template v-else>
             <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
@@ -201,7 +201,7 @@ function remove(id) {
     <div class="col-12">
       <div class="card">
         <div class="card-header d-flex align-items-center">
-          <span class="fw-semibold">Run tersimpan</span>
+          <span class="fw-semibold">Rekaman tersimpan</span>
           <button
             class="btn btn-sm btn-outline-secondary ms-auto"
             :disabled="!rec.runs.length"
@@ -211,13 +211,13 @@ function remove(id) {
           </button>
         </div>
         <p v-if="!rec.runs.length" class="card-body text-body-secondary small mb-0">
-          Belum ada run tersimpan.
+          Belum ada rekaman tersimpan.
         </p>
         <div v-else class="table-responsive">
           <table class="table table-sm align-middle mb-0">
             <thead>
               <tr>
-                <th scope="col">Run</th>
+                <th scope="col">Rekaman</th>
                 <th scope="col">Label</th>
                 <th scope="col">Operator</th>
                 <th scope="col">Status</th>
@@ -245,7 +245,7 @@ function remove(id) {
                   <td class="text-end text-nowrap">
                     <button
                       class="btn btn-sm btn-outline-secondary me-1"
-                      :aria-label="`Tabel run ${run.id}`"
+                      :aria-label="`Tabel rekaman ${run.id}`"
                       :aria-expanded="viewing === run.id"
                       @click="viewing = viewing === run.id ? '' : run.id"
                     >
@@ -254,7 +254,7 @@ function remove(id) {
                     <button
                       class="btn btn-sm"
                       :class="deleting === run.id ? 'btn-danger' : 'btn-outline-danger'"
-                      :aria-label="`Hapus run ${run.id}`"
+                      :aria-label="`Hapus rekaman ${run.id}`"
                       @click="remove(run.id)"
                       @blur="deleting = ''"
                     >

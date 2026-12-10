@@ -106,21 +106,21 @@ describe('createRequester', () => {
     const r = createRequester(vi.fn().mockResolvedValue());
     const done = r.send('WIFI_SCAN MAYBE');
     r.handleAck(['ACTION_ACK', 'WIFI_SCAN', 'ERROR']);
-    await expect(done).rejects.toThrow('the board rejected WIFI_SCAN');
+    await expect(done).rejects.toThrow('board menolak WIFI_SCAN');
   });
 
   it('names the request itself when the board knows no such word', async () => {
     const r = createRequester(vi.fn().mockResolvedValue());
     const done = r.send('PUMMP ON');
     r.handleAck(['ACTION_ACK', 'UNKNOWN', 'ERROR']);
-    await expect(done).rejects.toThrow('the board rejected PUMMP');
+    await expect(done).rejects.toThrow('board menolak PUMMP');
   });
 
   it('rejects a query the board acked instead of answering', async () => {
     const r = createRequester(vi.fn().mockResolvedValue());
     const done = r.query('PUMPP');
     r.handleAck(['ACTION_ACK', 'ACTION_RESP', 'ERROR']);
-    await expect(done).rejects.toThrow('the board does not know PUMPP');
+    await expect(done).rejects.toThrow('board tidak mengenali PUMPP');
   });
 
   it('reads a sensor by its bare name and resolves with its event', async () => {
@@ -138,7 +138,7 @@ describe('createRequester', () => {
     const r = createRequester(vi.fn().mockResolvedValue());
     const done = r.read('MQ135');
     r.handleAck(['ACTION_ACK', 'MQ135', 'ERROR']);
-    await expect(done).rejects.toThrow('the board could not read MQ135');
+    await expect(done).rejects.toThrow('board gagal membaca MQ135');
   });
 
   it('resolves a query with the event for that action', async () => {
@@ -182,7 +182,7 @@ describe('createRequester', () => {
     const first = r.query('WIFI_SCAN');
     r.query('PUMP');
     timers.fire();
-    await expect(first).rejects.toThrow(/timeout/);
+    await expect(first).rejects.toThrow(/tidak menjawab/);
     await Promise.resolve();
     expect(write).toHaveBeenNthCalledWith(2, 'ACTION_RESP PUMP\n');
   });
@@ -192,9 +192,9 @@ describe('createRequester', () => {
     const r = createRequester(vi.fn().mockResolvedValue(), timers.opts);
     const first = r.query('WIFI_CONNECT');
     const second = r.query('PUMP');
-    r.reset('the board rebooted');
-    await expect(first).rejects.toThrow('the board rebooted');
-    await expect(second).rejects.toThrow('the board rebooted');
+    r.reset('board menyala ulang');
+    await expect(first).rejects.toThrow('board menyala ulang');
+    await expect(second).rejects.toThrow('board menyala ulang');
     expect(timers.count()).toBe(0);
     expect(r.busy).toBe(false);
   });
@@ -202,7 +202,7 @@ describe('createRequester', () => {
   it('refuses a line the firmware would cut off', async () => {
     const r = createRequester(vi.fn().mockResolvedValue());
     await expect(r.send('WIFI_CONNECT ' + 'x'.repeat(MAX_LINE))).rejects.toThrow(
-      /longer than 128/,
+      /melebihi 128/,
     );
   });
 });

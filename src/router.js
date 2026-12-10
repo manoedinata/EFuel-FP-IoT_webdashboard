@@ -14,9 +14,9 @@ export const router = createRouter({
       path: '/',
       component: Dashboard,
       meta: {
-        title: 'Dashboard',
+        title: 'Dasbor',
         icon: 'bi-speedometer2',
-        description: 'Sensors, board, pump, WiFi and recordings at a glance.',
+        description: 'Ringkasan sensor, board, pompa, WiFi, dan rekaman.',
       },
     },
     {
@@ -25,7 +25,7 @@ export const router = createRouter({
       meta: {
         title: 'WiFi',
         icon: 'bi-wifi',
-        description: 'Connect the board to a wireless network.',
+        description: 'Hubungkan board ke jaringan nirkabel.',
       },
     },
     {
@@ -34,7 +34,7 @@ export const router = createRouter({
       meta: {
         title: 'Pompa',
         icon: 'bi-droplet',
-        description: 'Switch the pump on or off.',
+        description: 'Nyalakan atau matikan pompa.',
       },
     },
     {
@@ -43,7 +43,7 @@ export const router = createRouter({
       meta: {
         title: 'Data sensor',
         icon: 'bi-activity',
-        description: 'Live voltage from each gas sensor.',
+        description: 'Tegangan tiap sensor gas saat ini.',
       },
     },
     {
@@ -59,9 +59,9 @@ export const router = createRouter({
       path: '/serial',
       component: SerialLog,
       meta: {
-        title: 'Serial log',
+        title: 'Log serial',
         icon: 'bi-code-slash',
-        description: 'Messages to and from the board, and a box to send your own.',
+        description: 'Pesan dari dan ke board, dan kotak untuk mengirim perintah sendiri.',
       },
     },
     { path: '/:rest(.*)', redirect: '/' },

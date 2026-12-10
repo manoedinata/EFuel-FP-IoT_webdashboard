@@ -29,7 +29,7 @@ const c = computed(() => {
       preserveAspectRatio="none"
       class="w-100 border rounded"
       role="img"
-      :aria-label="`${name} voltage over the last ${c.minutes} minutes`"
+      :aria-label="`Tegangan ${name} selama ${c.minutes} menit terakhir`"
     >
       <polyline
         :points="c.points"
@@ -41,7 +41,7 @@ const c = computed(() => {
     </svg>
     <div class="d-flex flex-wrap small text-body-secondary font-monospace">
       <span>{{ c.lo }}–{{ c.hi }} V</span>
-      <span class="ms-auto">last {{ c.minutes }} min</span>
+      <span class="ms-auto">{{ c.minutes }} menit terakhir</span>
     </div>
   </div>
 </template>

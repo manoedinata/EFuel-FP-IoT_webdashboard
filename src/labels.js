@@ -1,25 +1,25 @@
 // How a state is worded and coloured, for the pages that show the same one.
 
 export const LINK = {
-  offline: { label: 'Disconnected', css: 'text-bg-secondary' },
-  opening: { label: 'Opening…', css: 'text-bg-warning' },
-  online: { label: 'Live', css: 'text-bg-success' },
-  stale: { label: 'No heartbeat', css: 'text-bg-danger' },
+  offline: { label: 'Terputus', css: 'text-bg-secondary' },
+  opening: { label: 'Membuka…', css: 'text-bg-warning' },
+  online: { label: 'Terhubung', css: 'text-bg-success' },
+  stale: { label: 'Tidak merespons', css: 'text-bg-danger' },
 };
 
 export const WIFI = {
-  CONNECTED: { label: 'Connected', css: 'text-bg-success' },
-  CONNECTING: { label: 'Connecting…', css: 'text-bg-warning' },
-  DISCONNECTED: { label: 'Disconnected', css: 'text-bg-danger' },
-  OFF: { label: 'Off', css: 'text-bg-secondary' },
-  NO_SAVED: { label: 'No saved network', css: 'text-bg-secondary' },
-  UNKNOWN: { label: 'Unknown', css: 'text-bg-secondary' },
+  CONNECTED: { label: 'Terhubung', css: 'text-bg-success' },
+  CONNECTING: { label: 'Menghubungkan…', css: 'text-bg-warning' },
+  DISCONNECTED: { label: 'Terputus', css: 'text-bg-danger' },
+  OFF: { label: 'Mati', css: 'text-bg-secondary' },
+  NO_SAVED: { label: 'Belum ada jaringan', css: 'text-bg-secondary' },
+  UNKNOWN: { label: 'Tidak diketahui', css: 'text-bg-secondary' },
 };
 
 export const PUMP = {
-  ON: { label: 'On', css: 'text-bg-success' },
-  OFF: { label: 'Off', css: 'text-bg-secondary' },
-  UNKNOWN: { label: 'Unknown', css: 'text-bg-secondary' },
+  ON: { label: 'Menyala', css: 'text-bg-success' },
+  OFF: { label: 'Mati', css: 'text-bg-secondary' },
+  UNKNOWN: { label: 'Tidak diketahui', css: 'text-bg-secondary' },
 };
 
 export const PHASE = { baseline: 'Baseline', sampel: 'Sampel', bilas: 'Bilas' };
