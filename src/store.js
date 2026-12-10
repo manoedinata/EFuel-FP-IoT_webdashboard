@@ -1,13 +1,17 @@
 import { reactive } from 'vue';
 import { openPort, grantedPorts, isSupported } from './serial/port.js';
+import { openMqtt } from './mqtt.js';
 import { createRequester, parseLine, parseScan, encode } from './serial/protocol.js';
 
 const LOG_LIMIT = 500;
 const BEAT_TIMEOUT_MS = 1500; // 3 missed beats
 const OPEN_SETTLE_MS = 2000; // opening the port can reset the board
+const MQTT_TIMEOUT_MS = 3000; // a request crosses the internet twice, and so does its reply
 const POLL_MS = 1000; // the board pushes no WiFi state, so ask for it
 // Which port was open when the page was last left, so a reload can take it back.
-const LAST_PORT_KEY = 'efuel.lastPort';
+const LAST_PORT_KEY = 'efuel.lastPort'; // or { mqtt: true }
+// The broker form, with the password only when the user lets this browser keep it.
+export const MQTT_KEY = 'efuel.mqtt';
 // The C3's USB Serial/JTAG peripheral: its descriptors are fixed in silicon, so the
 // board can only be named here. Anything else keeps its ids, to not mislabel it.
 const DEVICE_NAMES = { '303a:1001': 'EFuel-ESP32' };
@@ -23,6 +27,9 @@ function deviceName(info) {
 export const SENSORS = ['MQ2', 'MQ3', 'MQ5', 'MQ6', 'MQ135'];
 // Answered once a second by the poller, so these EVENT lines stay out of the log.
 const POLLED = ['WIFI_CONNECT', 'WIFI_SCAN', ...SENSORS];
+// The board takes these over USB only. Sent through a broker, a WiFi password would reach
+// everyone who may read the topic, so the page does not try.
+const USB_ONLY = ['WIFI_CONNECT', 'WIFI_DISCONNECT', 'WIFI_SCAN', 'WIFI_TXPOWER'];
 const HISTORY = 300; // 5 min at one read a second
 // Switching the relay sags the 5 V rail the sensors run from: skip reads this long after.
 const PUMP_SETTLE_MS = 1000;
@@ -36,6 +43,7 @@ const blankSensors = () =>
 export const state = reactive({
   supported: isSupported(),
   link: 'offline', // offline | opening | online | stale
+  via: '', // serial | mqtt, or '' while offline
   device: '',
   error: '',
   uptimeMs: null,
@@ -51,6 +59,7 @@ export const state = reactive({
 export const form = reactive({ ssid: '', auth: '' });
 
 let link = null; // { write, close }
+let boardUp = false; // the MQTT status, when it comes before the connection is ready
 let requester = null;
 let watchdog = null;
 let poller = null;
@@ -103,11 +112,37 @@ function onHeartbeat(uptimeMs) {
     refreshWifi();
     refreshPump();
   }
+  beat();
+}
+
+/** Drives a run: the heartbeat, or over MQTT a worker's ticks. */
+function beat() {
   // Every second beat is 1 Hz. Timers would not do: a background tab throttles them.
   if (sampler) {
     sampler.tick();
-    if (poller && beats++ % 2 === 0) sample();
+    if (poller && !unreachable() && beats++ % 2 === 0) sample();
   }
+}
+
+/** Over MQTT a stale link means the board is known to be away, so do not ask it anything. */
+function unreachable() {
+  return state.via === 'mqtt' && state.link === 'stale';
+}
+
+/** MQTT: whether the board can be reached. */
+async function onStatus(up) {
+  if (state.link === 'opening') boardUp = up;
+  if (state.link === 'offline' || state.link === 'opening') return;
+  // Either way: the board may have rebooted, or only lost WiFi.
+  requester?.reset('board terputus dari broker');
+  state.pump = '';
+  clearTimeout(pumpLimit);
+  state.link = up ? 'online' : 'stale';
+  if (!up) return;
+  refreshWifi();
+  refreshTxPower();
+  await refreshPump();
+  sampler?.leave(); // a run has a gap now, and the pump may be on: end it, which sends PUMP OFF
 }
 
 function onLine(raw) {
@@ -119,7 +154,12 @@ function onLine(raw) {
     // Older firmware acks UNKNOWN to the sensors it lacks.
     const polled = POLLED.includes(tokens[1]) || (reading && tokens[1] === 'UNKNOWN');
     if (!polled) log('rx', raw);
-    requester?.handleAck(tokens);
+    const ours = requester?.handleAck(tokens);
+    if (!ours && tokens[1] === 'PUMP') {
+      // Another host switched it: USB and MQTT hosts see each other's replies.
+      pumpChangedAt = Date.now();
+      refreshPump();
+    }
     return;
   }
   if (kind !== 'event') {
@@ -148,11 +188,12 @@ function onClose(err) {
   poller = null;
   sampler?.lost(false);
   clearTimeout(pumpLimit);
-  requester?.reset('port ditutup');
+  requester?.reset('koneksi ditutup');
   requester = null;
   link = null;
   scanning = false;
   state.link = 'offline';
+  state.via = '';
   state.pump = '';
   state.sensors = blankSensors();
   state.device = '';
@@ -176,8 +217,12 @@ async function command(line) {
     state.error = 'board belum terhubung';
     return false;
   }
-  log('tx', line);
   const tokens = line.split(/ +/);
+  if (state.via === 'mqtt' && USB_ONLY.includes(tokens[0])) {
+    state.error = `${tokens[0]} hanya bisa lewat USB`;
+    return false;
+  }
+  log('tx', line);
   // Set before the ack too, so a read queued behind this request is skipped.
   if (tokens[0] === 'PUMP') pumpChangedAt = Date.now();
   try {
@@ -206,19 +251,36 @@ async function command(line) {
   }
 }
 
-export async function connect({ port = null } = {}) {
+/** Over USB, or over MQTT when given `{ url, topic, username, password, remember }`. */
+export async function connect({ port = null, mqtt = null } = {}) {
   if (state.link !== 'offline') return;
   state.error = '';
   state.link = 'opening';
+  boardUp = false;
   try {
-    link = await openPort({ onLine, onClose, port });
+    link = mqtt
+      ? await openMqtt({ ...mqtt, onLine, onStatus, onTick: beat, onClose })
+      : await openPort({ onLine, onClose, port });
   } catch (err) {
     state.link = 'offline';
     // The user dismissing the port picker is not an error worth showing.
     if (err.name !== 'NotFoundError') state.error = err.message;
     return;
   }
+  if (mqtt) {
+    const { password, ...rest } = mqtt;
+    localStorage.setItem(MQTT_KEY, JSON.stringify(mqtt.remember ? mqtt : rest));
+    if (mqtt.remember) localStorage.setItem(LAST_PORT_KEY, JSON.stringify({ mqtt: true }));
+    else localStorage.removeItem(LAST_PORT_KEY);
+    state.via = 'mqtt';
+    state.device = `${mqtt.topic} (MQTT)`;
+    requester = createRequester(link.write, { timeoutMs: MQTT_TIMEOUT_MS });
+    state.link = boardUp ? 'online' : 'stale';
+    startPolling();
+    return;
+  }
   localStorage.setItem(LAST_PORT_KEY, JSON.stringify(link.info ?? {}));
+  state.via = 'serial';
   state.device = deviceName(link.info);
   requester = createRequester(link.write);
   lastBeatAt = Date.now();
@@ -227,12 +289,16 @@ export async function connect({ port = null } = {}) {
     if (state.link === 'online' && Date.now() - lastBeatAt > BEAT_TIMEOUT_MS) state.link = 'stale';
   }, 500);
   setTimeout(() => {
-    if (state.link === 'offline') return;
-    poll();
-    poller = setInterval(poll, POLL_MS);
-    refreshTxPower(); // set-once state: read it here, and again after a change
-    refreshPump(); // changes only on PUMP or a reboot, so read it then
+    if (state.link !== 'offline') startPolling();
   }, OPEN_SETTLE_MS);
+}
+
+function startPolling() {
+  poller = setInterval(poll, POLL_MS);
+  if (unreachable()) return;
+  poll();
+  refreshTxPower(); // set-once state: read it here, and again after a change
+  refreshPump(); // changes only on PUMP or a reboot, so read it then
 }
 
 export async function disconnect() {
@@ -245,19 +311,25 @@ export async function disconnect() {
 }
 
 /**
- * Reopens the port the page had open when it was last left. The browser keeps that
+ * Reopens the port, or the broker, the page had open when it was last left. The browser keeps that
  * permission per origin, so this needs no click; a port picked by hand still does.
  */
 export async function restoreConnection() {
   const saved = localStorage.getItem(LAST_PORT_KEY);
-  if (!state.supported || !saved) return;
+  if (!saved) return;
   let want;
   try {
     want = JSON.parse(saved);
+    if (want.mqtt) {
+      const mqtt = JSON.parse(localStorage.getItem(MQTT_KEY));
+      if (mqtt?.password) await connect({ mqtt });
+      return;
+    }
   } catch {
     localStorage.removeItem(LAST_PORT_KEY);
     return;
   }
+  if (!state.supported) return;
   const ports = await grantedPorts();
   const match = ports.find((p) => {
     const info = p.getInfo();
@@ -270,6 +342,7 @@ export async function restoreConnection() {
 
 async function poll() {
   if (sampler) return; // a run has the line to itself
+  if (unreachable()) return;
   await refreshWifi();
   if (scanning) await refreshScan();
   if (sensing && !requester?.busy) await readSensors();
@@ -337,12 +410,15 @@ export function watchSensors() {
   return () => sensing--;
 }
 
+/** Resolves with whether the board answered. */
 export async function refreshPump() {
-  if (!requester) return;
+  if (!requester) return false;
   try {
     await requester.query('PUMP');
+    return true;
   } catch {
     // A board that stopped answering is already reported by the heartbeat watchdog.
+    return false;
   }
 }
 
@@ -364,7 +440,12 @@ function watchPumpLimit([, , seconds]) {
 export async function setPump(on, seconds) {
   state.error = '';
   const ok = await command(['PUMP', on ? 'ON' : 'OFF', seconds].filter(Boolean).join(' '));
-  refreshPump();
+  const read = refreshPump();
+  // Over MQTT the ack can be one to another host, so the state decides.
+  if (ok && state.via === 'mqtt' && !((await read) && state.pump === (on ? 'ON' : 'OFF'))) {
+    state.error = 'keadaan pompa tidak bisa dipastikan';
+    return false;
+  }
   return ok;
 }
 
@@ -393,7 +474,7 @@ export async function refreshScan() {
  * must stop it again as soon as the list leaves the screen.
  */
 export async function startScan() {
-  if (scanning || !requester) return;
+  if (scanning || !requester || state.via === 'mqtt') return;
   scanning = true;
   await command('WIFI_SCAN ON');
   await refreshScan();

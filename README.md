@@ -54,9 +54,26 @@ Reloading the page takes the port back without the picker, because the browser r
 ports this origin may open; pressing Disconnect clears that, and so does opening the page on
 another origin. The first connection always needs a click.
 
-Pages: `#/` read-only overview, `#/wifi`, `#/pump`, `#/sensors`, `#/acquisition`, `#/serial`. The serial port stays open across pages,
+Pages: `#/` read-only overview, `#/wifi`, `#/pump`, `#/sensors`, `#/acquisition`, `#/mqtt`, `#/serial`. The connection stays open across pages,
 because the connection lives in `src/store.js`, not in a component. Add a page by adding a route
 with `meta.title`, `meta.icon` and `meta.description` in `src/router.js`; the sidebar picks it up.
+
+## MQTT
+
+`#/mqtt` connects through a broker instead of USB, with the same request and reply lines
+(`src/mqtt.js`). Only one of the two is open at a time. The login stays in this
+browser's `localStorage` and the page reconnects by itself, unless "Ingat di perangkat ini" is off:
+then the password is not stored. To skip typing even the first time on your own machine, put `VITE_MQTT_URL`, `VITE_MQTT_USERNAME` and
+`VITE_MQTT_PASSWORD` in `.env.development.local`: git ignores it, and only `npm run dev` reads it.
+The repo and the deployed site are public, so never set them for a build.
+
+- There is no heartbeat, so `<topic>/status` decides whether the board is there.
+- The board refuses WiFi changes over MQTT, so those controls are off and nothing is sent.
+- Requests go out at QoS 0 and only while connected, so a `PUMP ON` is never sent again after a
+  reconnect. After a pump request the state is read back and must match.
+- Every host sees every reply, so an ack that names another request is ignored.
+- When the link comes back after a drop, a run ends as `terputus` and `PUMP OFF` is sent if the
+  run may have left the pump on.
 
 ## Data acquisition
 
@@ -88,6 +105,7 @@ while recording, and every row of a saved run from its table button. The CSV has
 |---|---|
 | `src/serial/port.js` | Opens the port, splits incoming lines. The only Web Serial code. |
 | `src/serial/protocol.js` | Encoding, line parsing, and one-request-at-a-time queue with timeouts. |
+| `src/mqtt.js` | Opens the broker connection. The only MQTT code. |
 | `src/store.js` | Device state, heartbeat watchdog, reboot detection, actions. |
 | `src/recorder.js` | Data acquisition: run phases, IndexedDB, CSV. |
 | `src/components/` | Bootstrap UI. |

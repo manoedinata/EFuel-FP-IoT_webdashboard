@@ -141,6 +141,18 @@ describe('createRequester', () => {
     await expect(done).rejects.toThrow('board gagal membaca MQ135');
   });
 
+  it('leaves acks to another host alone', async () => {
+    const r = createRequester(vi.fn().mockResolvedValue());
+    const read = r.read('MQ3');
+    const pump = r.send('PUMP OFF');
+    expect(r.handleAck(['ACTION_ACK', 'PUMP', 'OK'])).toBe(false);
+    r.handleEvent(['EVENT', 'MQ3', '3378', '0.633']);
+    await read;
+    expect(r.handleAck(['ACTION_ACK', 'WIFI_SCAN', 'OK'])).toBe(false);
+    expect(r.handleAck(['ACTION_ACK', 'PUMP', 'OK'])).toBe(true);
+    await pump;
+  });
+
   it('resolves a query with the event for that action', async () => {
     const write = vi.fn().mockResolvedValue();
     const r = createRequester(write);

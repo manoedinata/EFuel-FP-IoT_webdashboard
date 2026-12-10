@@ -86,8 +86,8 @@ onMounted(() => {
             </div>
           </div>
 
-          <div v-if="!state.supported" class="alert alert-danger">
-            Browser ini tidak mendukung Web Serial. Buka dasbor di Chrome, Edge, atau browser
+          <div v-if="!state.supported && state.link === 'offline'" class="alert alert-warning">
+            Browser ini tidak mendukung koneksi USB. Pakai MQTT, atau buka dasbor di Chrome, Edge, atau browser
             Chromium lain.
           </div>
           <div v-else-if="state.error" class="alert alert-warning d-flex">

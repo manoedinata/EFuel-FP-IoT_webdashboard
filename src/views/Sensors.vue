@@ -45,7 +45,7 @@ onUnmounted(watchSensors());
               <template v-if="state.sensors[name].error.includes('tidak mengenali')">
                 Perbarui firmware-nya.
               </template>
-              <template v-else>
+              <template v-else-if="state.sensors[name].error.includes('gagal membaca')">
                 ADC memakai 5 V dari J1; pastikan tersambung.
               </template>
             </div>

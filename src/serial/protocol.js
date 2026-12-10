@@ -5,7 +5,8 @@
 // of the action itself is read afterwards with `ACTION_RESP <name>`, which answers
 // an `EVENT` line. A sensor reading (MQ2, MQ3, MQ5, MQ6, MQ135) is asked for by its bare name and
 // answers an `EVENT` line too, or `ACTION_ACK <name> ERROR` when nothing was read.
-// Every line the board prints starts with ACTION_ACK or EVENT.
+// Every line the board prints starts with ACTION_ACK or EVENT. Replies go to the USB and
+// MQTT hosts alike, so a line may answer another host's request.
 
 export const MAX_LINE = 128;
 
@@ -151,23 +152,25 @@ export function createRequester(
       settle((resolve) => resolve(tokens));
     },
 
-    /** Feed every `ACTION_ACK` line here, in order. */
+    /** Feed every `ACTION_ACK` line here, in order. Returns whether it was for us. */
     handleAck(tokens) {
       const job = queue[0];
-      if (!job) return;
+      const word = job?.line.split(' ')[0];
+      // An ack names its request's first word, or UNKNOWN; any other is to another host.
+      if (!job || (tokens[1] !== word && tokens[1] !== 'UNKNOWN')) return false;
       if (job.wants === 'event') {
         // A query is acked only for an unknown name; a sensor read, when the ADC is silent.
         const why =
           tokens[1] === job.name ? `board gagal membaca ${job.name}` : `board tidak mengenali ${job.name}`;
         settle((resolve, reject) => reject(new Error(why)));
-        return;
+        return true;
       }
       if (tokens[2] === 'OK') {
         settle((resolve) => resolve(tokens));
-        return;
+        return true;
       }
-      const what = tokens[1] === 'UNKNOWN' ? job.line.split(' ')[0] : tokens[1];
-      settle((resolve, reject) => reject(new Error(`board menolak ${what}`)));
+      settle((resolve, reject) => reject(new Error(`board menolak ${word}`)));
+      return true;
     },
 
     /** Drop everything in flight: port closed, or the board rebooted. */

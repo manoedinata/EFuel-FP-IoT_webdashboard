@@ -2,7 +2,9 @@
 import { computed, onMounted, onUnmounted, watch } from 'vue';
 import { state, form, startScan, stopScan, rescan } from '../store.js';
 
-const offline = computed(() => state.link === 'offline' || state.link === 'opening');
+const offline = computed(
+  () => ['offline', 'opening'].includes(state.link) || state.via === 'mqtt', // it scans over USB only
+);
 
 const STATUS = {
   RESULT: '',
@@ -48,14 +50,14 @@ watch(
       </button>
     </div>
 
-    <div v-if="state.wifi.status === 'CONNECTED'" class="alert alert-warning rounded-0 mb-0 small">
+    <div v-if="state.wifi.status === 'CONNECTED' && !offline" class="alert alert-warning rounded-0 mb-0 small">
       Tiap pemindaian meninggalkan jaringan sebentar, jadi koneksi board terputus selama daftar
       ini terbuka.
     </div>
 
     <ul class="list-group list-group-flush">
       <li v-if="offline" class="list-group-item text-body-secondary small">
-        Hubungkan board untuk memindai.
+        {{ state.via === 'mqtt' ? 'Pemindaian hanya bisa lewat USB.' : 'Hubungkan board untuk memindai.' }}
       </li>
       <li
         v-else-if="!state.scan.networks.length"

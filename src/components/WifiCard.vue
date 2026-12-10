@@ -7,6 +7,8 @@ const password = ref('');
 
 const status = computed(() => WIFI[state.wifi.status] ?? WIFI.UNKNOWN);
 const offline = computed(() => state.link === 'offline' || state.link === 'opening');
+// The board takes WiFi changes over USB only.
+const locked = computed(() => offline.value || state.via === 'mqtt');
 const connecting = computed(() => state.wifi.status === 'CONNECTING');
 // An open network takes no password at all, which is not the same as an empty one.
 const open = computed(() => form.auth === 'OPEN');
@@ -26,7 +28,7 @@ function submit() {
       <span class="badge" :class="status.css">{{ status.label }}</span>
       <button
         class="btn btn-sm btn-outline-danger ms-auto"
-        :disabled="offline || !linked"
+        :disabled="locked || !linked"
         @click="disconnectWifi"
       >
         Putuskan
@@ -36,6 +38,9 @@ function submit() {
       </button>
     </div>
     <div class="card-body">
+      <div v-if="state.via === 'mqtt'" class="alert alert-info py-2 small">
+        Lewat MQTT, WiFi hanya bisa dilihat. Hubungkan board dengan USB untuk mengubahnya.
+      </div>
       <dl class="row mb-0 small">
         <dt class="col-4 col-sm-3 text-body-secondary fw-normal">IP</dt>
         <dd class="col-8 col-sm-9 font-monospace">{{ state.wifi.ip || '—' }}</dd>
@@ -61,7 +66,7 @@ function submit() {
             type="button"
             class="btn"
             :class="state.tx.level === 'LOW' ? 'btn-primary' : 'btn-outline-secondary'"
-            :disabled="offline"
+            :disabled="locked"
             @click="setTxPower('LOW')"
           >
             Normal
@@ -70,7 +75,7 @@ function submit() {
             type="button"
             class="btn"
             :class="state.tx.level === 'MAX' ? 'btn-primary' : 'btn-outline-secondary'"
-            :disabled="offline"
+            :disabled="locked"
             @click="setTxPower('MAX')"
           >
             Jauh
@@ -122,7 +127,7 @@ function submit() {
           <p class="form-text mb-0">Jaringan terbuka: tanpa kata sandi.</p>
         </div>
         <div class="col-12 col-sm-auto">
-          <button class="btn btn-primary btn-sm w-100" :disabled="offline || connecting">
+          <button class="btn btn-primary btn-sm w-100" :disabled="locked || connecting">
             <span
               v-if="connecting"
               class="spinner-border spinner-border-sm me-1"
