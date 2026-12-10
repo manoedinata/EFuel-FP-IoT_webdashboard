@@ -23,6 +23,17 @@ let clock = null;
 let switching = false; // a PUMP request of this run awaits its ack
 let pumpMayBeOn = false;
 
+/** The phases this run goes through: sampel and bilas are skipped when set to 0 seconds. */
+export function phasesOf(run) {
+  return PHASES.filter((name) => name === 'baseline' || run.seconds[name] > 0);
+}
+
+/** The phase after the current one; undefined in the last, which ends the run by itself. */
+export function phaseAfter(run) {
+  const phases = phasesOf(run);
+  return phases[phases.indexOf(run.phase) + 1];
+}
+
 /** Adds to the shown error: a later failure must not hide one about the pump. */
 function fail(message) {
   if (!rec.error.includes(message)) rec.error = [rec.error, message].filter(Boolean).join(' ');
@@ -69,12 +80,12 @@ export async function start() {
 }
 
 /**
- * Baseline to sampel, sampel to bilas. Called at the operator's click, or at the pump's
+ * Moves on to the next phase. Called at the operator's click, or at the pump's
  * ack in automatic mode, so it marks the real event.
  */
 export function nextPhase() {
-  const next = PHASES[PHASES.indexOf(rec.run?.phase) + 1];
-  if (!rec.run || !next) return;
+  const next = rec.run && phaseAfter(rec.run);
+  if (!next) return;
   rec.run.phase = next;
   rec.run.phaseAt[next] = rec.now = Date.now();
   save();
@@ -83,19 +94,18 @@ export function nextPhase() {
 function tick() {
   rec.now = Date.now();
   const { run } = rec;
-  if (run?.phase === 'bilas' && rec.now - run.phaseAt.bilas >= run.seconds.bilas * 1000) {
-    finish('selesai');
-  } else if (run?.auto && rec.now - run.phaseAt[run.phase] >= run.seconds[run.phase] * 1000) {
-    switchPump();
-  }
+  if (!run || rec.now - run.phaseAt[run.phase] < run.seconds[run.phase] * 1000) return;
+  if (!phaseAfter(run)) finish('selesai');
+  else if (run.auto) switchPump();
 }
 
 /** Automatic mode: the pump starts with sampel and stops with bilas, once the board acks. */
 async function switchPump() {
   if (switching) return; // ticks keep coming while the ack is pending
-  switching = true;
   const { run } = rec;
-  const on = run.phase === 'baseline';
+  const on = phaseAfter(run) === 'sampel';
+  if (!on && run.phase !== 'sampel') return nextPhase(); // sampel is skipped: no pump to switch
+  switching = true;
   if (on) pumpMayBeOn = true; // even if the ack never comes
   const ok = await (on ? setPump(true, run.seconds.sampel + PUMP_MARGIN_S) : setPump(false));
   switching = false;

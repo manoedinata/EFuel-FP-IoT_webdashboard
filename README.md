@@ -80,7 +80,8 @@ The repo and the deployed site are public, so never set them for a build.
 
 `#/acquisition` records labelled sensor runs and exports all of them as one CSV.
 A run has three phases: `baseline` and `sampel` last until the operator clicks, whatever their
-target duration, and `bilas` stops by itself. Temperature and humidity are typed in by hand.
+target duration, and `bilas` stops by itself. `sampel` and `bilas` are skipped when set to 0
+seconds; the last phase left stops by itself. Temperature and humidity are optional and typed in by hand.
 
 With "Pompa otomatis" on, the pump sets the phases instead of the clicks: `PUMP OFF` at the start,
 `PUMP ON <sampel + 5>` at the baseline target and `PUMP OFF` at the sampel target, each phase

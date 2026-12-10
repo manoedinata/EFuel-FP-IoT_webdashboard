@@ -87,6 +87,46 @@ describe('a run', () => {
     expect([...new Set(rec.runs[0].rows.map((r) => r.phase))]).toEqual(recorder.PHASES);
   });
 
+  it('with sampel and bilas at 0, ends by itself after baseline', async () => {
+    const { rec, finish } = recorder;
+    await finish('terputus');
+    rec.seconds = { baseline: 2, sampel: 0, bilas: 0 };
+    await recorder.start();
+    await beat(6);
+    expect(rec.run).toBe(null);
+    expect(rec.runs[0].status).toBe('selesai');
+    expect([...new Set(rec.runs[0].rows.map((r) => r.phase))]).toEqual(['baseline']);
+  });
+
+  it('with bilas at 0, ends by itself after sampel', async () => {
+    const { rec } = recorder;
+    rec.run.seconds = { baseline: 1, sampel: 2, bilas: 0 };
+    recorder.nextPhase();
+    await beat(6);
+    expect(rec.run).toBe(null);
+    expect(rec.runs[0].status).toBe('selesai');
+  });
+
+  it('on automatic, turns the pump off after a last sampel, and never on without sampel', async () => {
+    const { rec, finish } = recorder;
+    await finish('terputus');
+    rec.form.auto = true;
+    rec.seconds = { baseline: 1, sampel: 2, bilas: 0 };
+    board.sent = [];
+    await recorder.start();
+    await beat(16);
+    expect(rec.runs[0].status).toBe('selesai');
+    expect(board.sent.filter((l) => l.startsWith('PUMP'))).toEqual(['PUMP OFF', 'PUMP ON 7', 'PUMP OFF']);
+
+    rec.seconds = { baseline: 1, sampel: 0, bilas: 1 };
+    board.sent = [];
+    await recorder.start();
+    await beat(12);
+    expect(rec.runs[0].status).toBe('selesai');
+    expect(Object.keys(rec.runs[0].phaseAt)).toEqual(['baseline', 'bilas']);
+    expect(board.sent).not.toContainEqual(expect.stringContaining('PUMP ON'));
+  });
+
   it('leaves a failed read empty and counts it', async () => {
     await beat(2);
     board.replies.MQ = board.replies.MQ.replace('MQ3 3378 0.633', 'MQ3 - -');

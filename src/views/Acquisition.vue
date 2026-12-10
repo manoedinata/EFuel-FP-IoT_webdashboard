@@ -7,6 +7,8 @@ import {
   MAX_AUTO_S,
   start,
   nextPhase,
+  phasesOf,
+  phaseAfter,
   finish,
   loadRuns,
   removeRun,
@@ -26,6 +28,12 @@ const elapsed = computed(() =>
   Math.max(0, Math.floor((rec.now - rec.run.phaseAt[rec.run.phase]) / 1000)),
 );
 const target = computed(() => rec.run.seconds[rec.run.phase]);
+const phases = computed(() => phasesOf(rec.run));
+const next = computed(() => phaseAfter(rec.run));
+// With sampel skipped there is no sample to put in place.
+const nextLabel = computed(() =>
+  rec.run.phase === 'baseline' && next.value === 'bilas' ? 'Mulai bilas' : NEXT[rec.run.phase],
+);
 
 onMounted(loadRuns);
 
@@ -73,11 +81,11 @@ function remove(id) {
               <input id="acq-operator" v-model.trim="rec.form.operator" class="form-control form-control-sm" />
             </div>
             <div class="col-6">
-              <label class="form-label small mb-1" for="acq-suhu">Suhu (°C)</label>
+              <label class="form-label small mb-1" for="acq-suhu">Suhu (°C, opsional)</label>
               <input id="acq-suhu" v-model="rec.form.suhu" type="number" step="any" class="form-control form-control-sm" />
             </div>
             <div class="col-6">
-              <label class="form-label small mb-1" for="acq-kelembapan">Kelembapan (%)</label>
+              <label class="form-label small mb-1" for="acq-kelembapan">Kelembapan (%, opsional)</label>
               <input
                 id="acq-kelembapan"
                 v-model="rec.form.kelembapan"
@@ -98,12 +106,13 @@ function remove(id) {
                 :id="`acq-${name}`"
                 v-model="rec.seconds[name]"
                 type="number"
-                min="1"
+                :min="name === 'baseline' ? 1 : 0"
                 :max="rec.form.auto && name === 'sampel' ? MAX_AUTO_S : null"
                 required
                 class="form-control form-control-sm"
               />
             </div>
+            <p class="col-12 form-text mt-1 mb-0">Isi 0 di Sampel atau Bilas untuk melewatinya.</p>
             <div class="col-12 mt-3">
               <div class="form-check form-switch mb-0">
                 <input
@@ -155,18 +164,18 @@ function remove(id) {
             <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
               <div>
                 <div class="small text-body-secondary">
-                  Fase {{ PHASES.indexOf(rec.run.phase) + 1 }} dari {{ PHASES.length }}
+                  Fase {{ phases.indexOf(rec.run.phase) + 1 }} dari {{ phases.length }}
                 </div>
                 <div class="h5 mb-0">{{ NAMES[rec.run.phase] }}</div>
               </div>
               <span class="font-monospace h5 mb-0" :class="{ 'text-success': elapsed >= target }">
                 {{ elapsed }} / {{ target }} s
               </span>
-              <button v-if="NEXT[rec.run.phase] && !rec.run.auto" class="btn btn-primary ms-auto" @click="nextPhase">
-                {{ NEXT[rec.run.phase] }}
+              <button v-if="next && !rec.run.auto" class="btn btn-primary ms-auto" @click="nextPhase">
+                {{ nextLabel }}
               </button>
               <span v-else class="small text-body-secondary ms-auto">
-                {{ rec.run.phase === 'bilas' ? 'Berhenti sendiri.' : 'Lanjut sendiri.' }}
+                {{ next ? 'Lanjut sendiri.' : 'Berhenti sendiri.' }}
               </span>
             </div>
             <div
