@@ -54,7 +54,7 @@ Reloading the page takes the port back without the picker, because the browser r
 ports this origin may open; pressing Disconnect clears that, and so does opening the page on
 another origin. The first connection always needs a click.
 
-Pages: `#/` dashboard (empty), `#/wifi`, `#/pump`, `#/sensors`, `#/acquisition`, `#/serial`. The serial port stays open across pages,
+Pages: `#/` read-only overview, `#/wifi`, `#/pump`, `#/sensors`, `#/acquisition`, `#/serial`. The serial port stays open across pages,
 because the connection lives in `src/store.js`, not in a component. Add a page by adding a route
 with `meta.title` and `meta.icon` in `src/router.js`; the sidebar picks it up.
 
@@ -93,7 +93,7 @@ while recording, and every row of a saved run from its table button. The CSV has
 | `src/components/` | Bootstrap UI. |
 | `src/App.vue` | Admin shell: header, sidebar, content area. |
 | `src/router.js` | Routes, hash history. The sidebar is built from this table. |
-| `src/views/` | Page components that are not cards (Dashboard). |
+| `src/views/` | One component per page. |
 | `src/ui/` | Sidebar collapse and light/dark theme, taken from the template. |
 | `src/styles/scss/` | Metis theme SCSS, compiled by Vite. Edit `abstracts/_variables.scss` to restyle. |
 

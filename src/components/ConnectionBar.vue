@@ -1,22 +1,11 @@
 <script setup>
 import { computed } from 'vue';
 import { state, connect, disconnect } from '../store.js';
+import { LINK, uptime as format } from '../labels.js';
 
-const BADGES = {
-  offline: { text: 'Disconnected', css: 'text-bg-secondary' },
-  opening: { text: 'Opening…', css: 'text-bg-warning' },
-  online: { text: 'Live', css: 'text-bg-success' },
-  stale: { text: 'No heartbeat', css: 'text-bg-danger' },
-};
+const badge = computed(() => LINK[state.link]);
 
-const badge = computed(() => BADGES[state.link]);
-
-const uptime = computed(() => {
-  if (state.uptimeMs === null) return '';
-  const total = Math.floor(state.uptimeMs / 1000);
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${pad(Math.floor(total / 3600))}:${pad(Math.floor(total / 60) % 60)}:${pad(total % 60)}`;
-});
+const uptime = computed(() => format(state.uptimeMs));
 </script>
 
 <template>
@@ -26,7 +15,7 @@ const uptime = computed(() => {
   <span v-if="uptime" class="font-monospace text-body-secondary small d-none d-md-inline"
     >up {{ uptime }}</span
   >
-  <span class="badge" :class="badge.css">{{ badge.text }}</span>
+  <span class="badge" :class="badge.css">{{ badge.label }}</span>
   <button
     v-if="state.link === 'offline'"
     class="btn btn-primary btn-sm"

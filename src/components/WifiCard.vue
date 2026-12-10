@@ -1,19 +1,11 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { state, form, connectWifi, disconnectWifi, refreshWifi, setTxPower } from '../store.js';
+import { WIFI } from '../labels.js';
 
 const password = ref('');
 
-const STATUS = {
-  CONNECTED: { label: 'Connected', css: 'text-bg-success' },
-  CONNECTING: { label: 'Connecting…', css: 'text-bg-warning' },
-  DISCONNECTED: { label: 'Disconnected', css: 'text-bg-danger' },
-  OFF: { label: 'Off', css: 'text-bg-secondary' },
-  NO_SAVED: { label: 'No saved network', css: 'text-bg-secondary' },
-  UNKNOWN: { label: 'Unknown', css: 'text-bg-secondary' },
-};
-
-const status = computed(() => STATUS[state.wifi.status] ?? STATUS.UNKNOWN);
+const status = computed(() => WIFI[state.wifi.status] ?? WIFI.UNKNOWN);
 const offline = computed(() => state.link === 'offline' || state.link === 'opening');
 const connecting = computed(() => state.wifi.status === 'CONNECTING');
 // An open network takes no password at all, which is not the same as an empty one.

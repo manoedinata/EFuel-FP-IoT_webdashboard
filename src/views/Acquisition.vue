@@ -13,10 +13,10 @@ import {
   toCsv,
   localIso,
 } from '../recorder.js';
+import { PHASE as NAMES } from '../labels.js';
 import RunChart from '../components/RunChart.vue';
 import RunTable from '../components/RunTable.vue';
 
-const NAMES = { baseline: 'Baseline', sampel: 'Sampel', bilas: 'Bilas' };
 const NEXT = { baseline: 'Sampel sudah dipasang', sampel: 'Sampel sudah diangkat' };
 
 const deleting = ref(''); // the run whose delete button was pressed once

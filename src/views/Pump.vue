@@ -1,14 +1,11 @@
 <script setup>
 import { computed } from 'vue';
 import { state, setPump, refreshPump } from '../store.js';
+import { PUMP } from '../labels.js';
 
 const offline = computed(() => state.link === 'offline' || state.link === 'opening');
 
-const STATUS = {
-  ON: { label: 'On', css: 'text-bg-success' },
-  OFF: { label: 'Off', css: 'text-bg-secondary' },
-};
-const status = computed(() => STATUS[state.pump] ?? { label: 'Unknown', css: 'text-bg-secondary' });
+const status = computed(() => PUMP[state.pump] ?? PUMP.UNKNOWN);
 </script>
 
 <template>

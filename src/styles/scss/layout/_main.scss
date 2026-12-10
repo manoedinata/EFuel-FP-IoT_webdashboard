@@ -35,3 +35,34 @@
     }
   }
 }
+
+// A page whose root is .one-screen is as tall as the window on a desktop, so all of it
+// shows at once. Anything smaller scrolls as usual.
+@media (min-width: 992px) and (min-height: 600px) {
+  .admin-wrapper:has(.one-screen) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+
+    .admin-main {
+      flex: 1;
+      min-height: 0;
+    }
+  }
+
+  .admin-main > :has(> .one-screen) {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding-block: 1rem !important; // over the p-4 utility
+
+    > :first-child {
+      margin-bottom: 0.75rem !important; // over mb-4
+    }
+  }
+
+  .one-screen {
+    flex: 1;
+    min-height: 0;
+  }
+}
