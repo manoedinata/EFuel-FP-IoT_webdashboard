@@ -23,19 +23,21 @@ function submit() {
 
 <template>
   <div class="card">
-    <div class="card-header d-flex align-items-center gap-2">
+    <div class="card-header d-flex flex-wrap align-items-center gap-2">
       <span class="fw-semibold">WiFi</span>
       <span class="badge" :class="status.css">{{ status.label }}</span>
-      <button
-        class="btn btn-sm btn-outline-danger ms-auto"
-        :disabled="locked || !linked"
-        @click="disconnectWifi"
-      >
-        Putuskan
-      </button>
-      <button class="btn btn-sm btn-outline-secondary" :disabled="offline" @click="refreshWifi">
-        Segarkan
-      </button>
+      <div class="d-flex gap-2 ms-auto">
+        <button
+          class="btn btn-sm btn-outline-danger"
+          :disabled="locked || !linked"
+          @click="disconnectWifi"
+        >
+          Putuskan
+        </button>
+        <button class="btn btn-sm btn-outline-secondary" :disabled="offline" @click="refreshWifi">
+          Segarkan
+        </button>
+      </div>
     </div>
     <div class="card-body">
       <div v-if="state.via === 'mqtt'" class="alert alert-info py-2 small">

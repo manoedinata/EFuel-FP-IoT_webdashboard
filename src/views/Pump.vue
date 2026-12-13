@@ -12,7 +12,7 @@ const status = computed(() => PUMP[state.pump] ?? PUMP.UNKNOWN);
   <div class="row g-4">
     <div class="col-12 col-xl-6">
       <div class="card">
-        <div class="card-header d-flex align-items-center gap-2">
+        <div class="card-header d-flex flex-wrap align-items-center gap-2">
           <span class="fw-semibold">Pompa</span>
           <span class="badge" :class="status.css">{{ status.label }}</span>
           <button

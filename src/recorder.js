@@ -239,7 +239,10 @@ async function api(method, id, body) {
     headers: body && { 'Content-Type': 'application/json' },
     body: body && JSON.stringify(body),
   });
-  const data = await res.json().catch(() => ({}));
+  if (!res.headers.get('content-type')?.includes('application/json')) {
+    throw new Error('server /api tidak tersedia');
+  }
+  const data = await res.json();
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
   return data;
 }

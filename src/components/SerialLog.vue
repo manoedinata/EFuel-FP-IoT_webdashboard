@@ -27,9 +27,9 @@ function time(at) {
 
 <template>
   <div class="card">
-    <div class="card-header d-flex align-items-center">
+    <div class="card-header d-flex flex-wrap align-items-center gap-2">
       <span class="fw-semibold">Log serial</span>
-      <span class="text-body-secondary small ms-2">heartbeat dan polling tidak ditampilkan</span>
+      <span class="text-body-secondary small d-none d-sm-inline">heartbeat dan polling tidak ditampilkan</span>
       <button
         class="btn btn-sm btn-outline-secondary ms-auto"
         :disabled="!state.log.length"

@@ -44,7 +44,7 @@ onMounted(() => {
               <i class="bi bi-list"></i>
             </button>
 
-            <div class="navbar-nav flex-row ms-auto align-items-center gap-2">
+            <div class="navbar-nav flex-row ms-auto align-items-center gap-1 gap-sm-2">
               <ConnectionBar />
               <button
                 class="btn btn-outline-secondary"
@@ -88,7 +88,7 @@ onMounted(() => {
       <div class="sidebar-backdrop" aria-hidden="true"></div>
 
       <main id="main-content" class="admin-main">
-        <div class="container-fluid p-4">
+        <div class="container-fluid p-3 p-md-4">
           <div class="d-flex justify-content-between align-items-center mb-4">
             <div>
               <h1 class="h3 mb-0">{{ title }}</h1>

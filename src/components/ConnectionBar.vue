@@ -23,8 +23,9 @@ const uptime = computed(() => format(state.uptimeMs));
       type="button"
       data-bs-toggle="dropdown"
       aria-expanded="false"
+      aria-label="Hubungkan"
     >
-      <i class="bi bi-power me-1"></i>Hubungkan
+      <i class="bi bi-power"></i><span class="d-none d-sm-inline ms-1">Hubungkan</span>
     </button>
     <ul class="dropdown-menu dropdown-menu-end position-absolute">
       <li>
@@ -35,7 +36,7 @@ const uptime = computed(() => format(state.uptimeMs));
       <li><button class="dropdown-item" type="button" @click="connectMqtt">MQTT</button></li>
     </ul>
   </div>
-  <button v-else class="btn btn-outline-secondary btn-sm" @click="disconnect">
-    <i class="bi bi-power me-1"></i>Putuskan
+  <button v-else class="btn btn-outline-secondary btn-sm" aria-label="Putuskan" @click="disconnect">
+    <i class="bi bi-power"></i><span class="d-none d-sm-inline ms-1">Putuskan</span>
   </button>
 </template>

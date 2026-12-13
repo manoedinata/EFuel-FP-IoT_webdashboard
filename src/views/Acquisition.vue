@@ -224,19 +224,19 @@ function remove(id) {
               <tr>
                 <th scope="col">Rekaman</th>
                 <th scope="col">Label</th>
-                <th scope="col">Operator</th>
+                <th scope="col" class="d-none d-sm-table-cell">Operator</th>
                 <th scope="col">Status</th>
                 <th scope="col" class="text-end">Baris</th>
-                <th scope="col" class="text-end">Gagal</th>
+                <th scope="col" class="text-end d-none d-sm-table-cell">Gagal</th>
                 <th scope="col"><span class="visually-hidden">Aksi</span></th>
               </tr>
             </thead>
             <tbody>
               <template v-for="run in rec.runs" :key="run.id">
                 <tr>
-                  <td class="font-monospace small">{{ run.id }}</td>
+                  <td class="font-monospace small text-nowrap">{{ run.id }}</td>
                   <td>{{ run.label }}</td>
-                  <td>{{ run.operator || '—' }}</td>
+                  <td class="d-none d-sm-table-cell">{{ run.operator || '—' }}</td>
                   <td>
                     <span
                       class="badge"
@@ -246,7 +246,7 @@ function remove(id) {
                     </span>
                   </td>
                   <td class="text-end font-monospace">{{ rowCount(run) }}</td>
-                  <td class="text-end font-monospace">{{ run.failures }}</td>
+                  <td class="text-end font-monospace d-none d-sm-table-cell">{{ run.failures }}</td>
                   <td class="text-end text-nowrap">
                     <button
                       class="btn btn-sm btn-outline-secondary me-1"

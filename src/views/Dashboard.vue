@@ -129,7 +129,7 @@ onUnmounted(watchSensors());
 }
 
 .dash-cards {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); /* one column on phones */
 }
 
 @media (min-width: 992px) and (min-height: 600px) {

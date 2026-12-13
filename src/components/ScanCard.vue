@@ -41,7 +41,7 @@ watch(
 
 <template>
   <div class="card">
-    <div class="card-header d-flex align-items-center gap-2">
+    <div class="card-header d-flex flex-wrap align-items-center gap-2">
       <span class="fw-semibold">Jaringan</span>
       <span v-if="age" class="text-body-secondary small">{{ age }}</span>
       <span v-else class="text-body-secondary small">{{ STATUS[state.scan.status] }}</span>
