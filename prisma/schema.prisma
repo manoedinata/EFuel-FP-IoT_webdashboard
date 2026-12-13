@@ -1,0 +1,40 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js" // Vercel compiles each .ts to .js and keeps the specifiers
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// One acquisition run, as recorded in src/recorder.js.
+model Run {
+  id         String    @id // local start time, e.g. 20261210-143005
+  label      String
+  operator   String    @default("")
+  suhu       Float?
+  kelembapan Float?
+  catatan    String    @default("")
+  auto       Boolean   @default(false)
+  status     String // selesai | terputus
+  startedAt  DateTime
+  phaseAt    Json // phase name -> epoch ms it began
+  seconds    Json // phase name -> target seconds
+  failures   Int       @default(0)
+  readings   Reading[]
+}
+
+/// One sample: every sensor read once.
+model Reading {
+  id     Int      @id @default(autoincrement())
+  run    Run      @relation(fields: [runId], references: [id], onDelete: Cascade)
+  runId  String
+  at     DateTime
+  phase  String
+  pump   String?
+  values Json // sensor name -> { raw, volts }, null for a failed read
+
+  @@index([runId, at])
+}

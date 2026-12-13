@@ -10,8 +10,6 @@ const MQTT_TIMEOUT_MS = 3000; // a request crosses the internet twice, and so do
 const POLL_MS = 1000; // the board pushes no WiFi state, so ask for it
 // Which port was open when the page was last left, so a reload can take it back.
 const LAST_PORT_KEY = 'efuel.lastPort'; // or { mqtt: true }
-// The broker form, with the password only when the user lets this browser keep it.
-const MQTT_KEY = 'efuel.mqtt';
 // The C3's USB Serial/JTAG peripheral: its descriptors are fixed in silicon, so the
 // board can only be named here. Anything else keeps its ids, to not mislabel it.
 const DEVICE_NAMES = { '303a:1001': 'EFuel-ESP32' };
@@ -58,39 +56,6 @@ export const state = reactive({
 
 /** What the connect form holds. Picking a network from the scan writes here. */
 export const form = reactive({ ssid: '', auth: '' });
-
-// Filled in only by the dev server, from .env.development.local: a build would publish it.
-const ENV = import.meta.env;
-
-function savedBroker() {
-  try {
-    return JSON.parse(localStorage.getItem(MQTT_KEY));
-  } catch {
-    return null; // unreadable: start empty
-  }
-}
-
-/** The broker the MQTT page saved. `connectMqtt` uses it. */
-export const broker = reactive({
-  url: ENV.VITE_MQTT_URL ?? '',
-  topic: 'efuel/board1',
-  username: ENV.VITE_MQTT_USERNAME ?? '',
-  password: ENV.VITE_MQTT_PASSWORD ?? '',
-  remember: true,
-  ...savedBroker(),
-});
-
-/** Keeps the password out of storage, so only until a reload, unless `remember` is on. */
-export function saveBroker(values) {
-  Object.assign(broker, values, { topic: values.topic.replace(/\/+$/, '') });
-  const { password, ...rest } = broker;
-  localStorage.setItem(MQTT_KEY, JSON.stringify(broker.remember ? broker : rest));
-}
-
-/** A username without its password: it was not remembered. */
-export function brokerReady() {
-  return Boolean(broker.url && broker.topic && (broker.password || !broker.username));
-}
 
 let link = null; // { write, close }
 let boardUp = false; // the MQTT status, when it comes before the connection is ready
@@ -285,7 +250,7 @@ async function command(line) {
   }
 }
 
-/** Over USB, or over MQTT when given a broker. */
+/** Over USB, or over MQTT through the server's bridge when `mqtt` is set. */
 export async function connect({ port = null, mqtt = null } = {}) {
   if (state.link !== 'offline') return;
   state.error = '';
@@ -293,7 +258,7 @@ export async function connect({ port = null, mqtt = null } = {}) {
   boardUp = false;
   try {
     link = mqtt
-      ? await openMqtt({ ...mqtt, onLine, onStatus, onTick: beat, onClose })
+      ? await openMqtt({ onLine, onStatus, onTick: beat, onClose })
       : await openPort({ onLine, onClose, port });
   } catch (err) {
     state.link = 'offline';
@@ -302,10 +267,9 @@ export async function connect({ port = null, mqtt = null } = {}) {
     return;
   }
   if (mqtt) {
-    if (mqtt.remember) localStorage.setItem(LAST_PORT_KEY, JSON.stringify({ mqtt: true }));
-    else localStorage.removeItem(LAST_PORT_KEY);
+    localStorage.setItem(LAST_PORT_KEY, JSON.stringify({ mqtt: true }));
     state.via = 'mqtt';
-    state.device = `${mqtt.topic} (MQTT)`;
+    state.device = `${link.topic} (MQTT)`;
     requester = createRequester(link.write, { timeoutMs: MQTT_TIMEOUT_MS });
     state.link = boardUp ? 'online' : 'stale';
     startPolling();
@@ -325,9 +289,9 @@ export async function connect({ port = null, mqtt = null } = {}) {
   }, OPEN_SETTLE_MS);
 }
 
-/** Over MQTT, through the saved broker. */
+/** Over MQTT, through the server's bridge. */
 export function connectMqtt() {
-  return connect({ mqtt: { ...broker } });
+  return connect({ mqtt: true });
 }
 
 function startPolling() {
@@ -358,7 +322,7 @@ export async function restoreConnection() {
   try {
     want = JSON.parse(saved);
     if (want.mqtt) {
-      if (broker.remember && brokerReady()) await connectMqtt();
+      await connectMqtt();
       return;
     }
   } catch {

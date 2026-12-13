@@ -55,18 +55,21 @@ Reloading the page takes the port back without the picker, because the browser r
 ports this origin may open; pressing Disconnect clears that, and so does opening the page on
 another origin. The first connection always needs a click.
 
-Pages: `#/` read-only overview, `#/wifi`, `#/pump`, `#/sensors`, `#/acquisition`, `#/mqtt`, `#/serial`. The connection stays open across pages,
+Pages: `#/` read-only overview, `#/wifi`, `#/pump`, `#/sensors`, `#/acquisition`, `#/serial`. The connection stays open across pages,
 because the connection lives in `src/store.js`, not in a component. Add a page by adding a route
 with `meta.title`, `meta.icon` and `meta.description` in `src/router.js`; the sidebar picks it up.
 
 ## MQTT
 
-The Hubungkan button in the header connects over USB or through an MQTT broker, with the same request
-and reply lines (`src/mqtt.js`). The `#/mqtt` page only saves the broker's settings. Only one of the two is open at a time. The login stays in this
-browser's `localStorage` and the page reconnects by itself, unless "Ingat di perangkat ini" is off:
-then the password is not stored. To skip typing even the first time on your own machine, put `VITE_MQTT_URL`, `VITE_MQTT_USERNAME` and
-`VITE_MQTT_PASSWORD` in `.env.development.local`: git ignores it, and only `npm run dev` reads it.
-The repo and the deployed site are public, so never set them for a build.
+The Hubungkan button in the header connects over USB or through MQTT, with the same request and
+reply lines. Only one of the two is open at a time, and the page reconnects by itself after a reload.
+
+The browser never talks to the broker. `src/mqtt.js` opens a WebSocket to `api/mqtt.ts`, a Vercel
+Function that holds the broker connection with the login in its environment: `MQTT_URL`,
+`MQTT_USERNAME`, `MQTT_PASSWORD` and optionally `MQTT_TOPIC` (default `efuel/board1`). A function
+ends at its max duration (300 s on Hobby), so every 240 s the page opens a second socket and drops
+the first once the new one is subscribed; a run goes on across the swap. While a page is connected,
+the function stays running and is billed for it.
 
 - There is no heartbeat, so `<topic>/status` decides whether the board is there.
 - The board refuses WiFi changes over MQTT, so those controls are off and nothing is sent.
@@ -75,6 +78,17 @@ The repo and the deployed site are public, so never set them for a build.
 - Every host sees every reply, so an ack that names another request is ignored.
 - When the link comes back after a drop, a run ends as `terputus` and `PUMP OFF` is sent if the
   run may have left the pump on.
+
+## Login
+
+The site is public, so every `/api` request needs the dashboard login: one shared password in
+`DASHBOARD_PASSWORD` on Vercel. Logging in sets an HttpOnly cookie for 30 days; changing the
+password logs everyone out. The page shows only the login form until then. `npm run dev` has no
+`/api`, so it skips the login and only USB works there.
+
+Server settings live in Vercel's environment (Production, Preview, Development). `vercel dev`
+reads them from `.env` instead, which git ignores. It does not pass WebSocket upgrades to
+functions, so MQTT can be tried only on a deployment.
 
 ## Data acquisition
 
@@ -94,9 +108,19 @@ Sampling is driven by every second `EVENT HEARTBEAT`, so it stays at 1 Hz in a b
 WiFi polling pauses meanwhile. A failed read leaves empty cells; a read in the second after a
 pump switch is skipped, so that row is missing.
 
-Runs live in this browser's IndexedDB, saved after every row. A run is stored as `terputus` until
-it finishes as `selesai`, so a reload, a closed port or a board reboot leaves it marked
-`terputus` with its rows kept.
+A run in progress lives in this browser's IndexedDB, saved after every row. A run is stored as
+`terputus` until it finishes as `selesai`, so a reload, a closed port or a board reboot leaves it
+marked `terputus` with its rows kept.
+
+A finished run goes to Postgres (Neon) through `api/runs.ts`, a Vercel Function using Prisma, and
+then leaves IndexedDB. A run the database did not take stays in the browser and is sent again the
+next time the page opens. The saved list comes from the database without readings; a run's
+readings are fetched when its table or CSV is opened. Tables: `Run` and `Reading` (one row per
+sample, sensor values as JSON), in `prisma/schema.prisma`.
+
+`DATABASE_URL` is set on Vercel; for the Prisma CLI put it in `.env` (git ignores it). `npm run dev`
+has no `/api`, so run `vercel dev` to try the database locally. After changing the schema:
+`npx prisma migrate dev --name <change>`, and commit the migration.
 
 Readings also show as a table, one row per sample with each sensor's volts: the latest 60 rows
 while recording, and every row of a saved run from its table button. The CSV has the raw counts too.
@@ -107,9 +131,14 @@ while recording, and every row of a saved run from its table button. The CSV has
 |---|---|
 | `src/serial/port.js` | Opens the port, splits incoming lines. The only Web Serial code. |
 | `src/serial/protocol.js` | Encoding, line parsing, and one-request-at-a-time queue with timeouts. |
-| `src/mqtt.js` | Opens the broker connection. The only MQTT code. |
+| `src/mqtt.js` | The browser side of the MQTT bridge. |
+| `api/mqtt.ts` | Vercel Function: the broker connection, behind the login. The only MQTT client. |
+| `api/login.ts`, `api/_auth.ts` | The dashboard password and its session cookie. |
+| `src/auth.js`, `src/views/Login.vue` | Shows the login form until the cookie is set. |
 | `src/store.js` | Device state, heartbeat watchdog, reboot detection, actions. |
-| `src/recorder.js` | Data acquisition: run phases, IndexedDB, CSV. |
+| `src/recorder.js` | Data acquisition: run phases, IndexedDB, database upload, CSV. |
+| `api/runs.ts` | Vercel Function: runs in Postgres through Prisma. Input checks in `api/_run.ts`. |
+| `prisma/` | Schema and migrations. The client is generated into `generated/` by `npm run build`. |
 | `src/components/` | Bootstrap UI. |
 | `src/App.vue` | Admin shell: header, sidebar, content area. |
 | `src/router.js` | Routes, hash history. The sidebar is built from this table. |

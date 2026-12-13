@@ -150,8 +150,10 @@ export async function finish(status, canSend = true) {
   clearInterval(clock);
   rec.run.status = status;
   save();
-  rec.runs.unshift(rec.run);
+  const run = rec.run;
+  rec.runs.unshift(run);
   rec.run = null;
+  upload(run);
   // state.pump too: someone may have switched it by hand during the run.
   if (auto && canSend && (pumpMayBeOn || state.pump === 'ON')) await pumpOff();
   pumpMayBeOn = false;
@@ -196,23 +198,76 @@ let loaded = false;
 export async function loadRuns() {
   if (loaded) return;
   loaded = true;
+  let local = [];
   try {
-    const all = await withRuns('readonly', (store) => store.getAll());
-    rec.runs = all.filter((run) => run.id !== rec.run?.id).reverse();
+    local = (await withRuns('readonly', (store) => store.getAll())).filter(
+      (run) => run.id !== rec.run?.id,
+    );
+  } catch (err) {
+    fail(`Daftar rekaman gagal dibaca dari browser: ${err.message}`);
+  }
+  // Runs the database missed: a failed upload, or a reload in the middle of a run.
+  for (const run of local) await upload(run, false);
+  try {
+    const stored = await api('GET');
+    const ids = new Set(stored.map((run) => run.id));
+    rec.runs = [...stored, ...local.filter((run) => !ids.has(run.id))].sort((a, b) =>
+      b.id.localeCompare(a.id),
+    );
   } catch (err) {
     loaded = false;
-    fail(`Daftar rekaman gagal dibaca: ${err.message}`);
+    rec.runs = local.reverse();
+    fail(`Daftar rekaman gagal dibaca dari database: ${err.message}`);
   }
 }
 
 export async function removeRun(id) {
   try {
+    await api('DELETE', id);
     await withRuns('readwrite', (store) => store.delete(id));
     rec.runs = rec.runs.filter((run) => run.id !== id);
   } catch (err) {
     fail(`Rekaman gagal dihapus: ${err.message}`);
   }
 }
+
+// ---- Database (api/runs.ts) ----
+
+async function api(method, id, body) {
+  const res = await fetch(`/api/runs${id ? `?id=${encodeURIComponent(id)}` : ''}`, {
+    method,
+    headers: body && { 'Content-Type': 'application/json' },
+    body: body && JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+/** A finished run goes to the database, then leaves the browser's copy. */
+async function upload(run, report = true) {
+  try {
+    await api('POST', null, toRaw(run));
+    run.stored = true;
+    await withRuns('readwrite', (store) => store.delete(run.id));
+  } catch (err) {
+    if (report) fail(`Rekaman ${run.id} belum masuk database (${err.message}); dicoba lagi saat halaman dibuka.`);
+  }
+}
+
+/** The list from the database leaves the readings out; this fetches them once. */
+export async function withRows(run) {
+  if (!run.rows) {
+    try {
+      run.rows = (await api('GET', run.id)).rows;
+    } catch (err) {
+      fail(`Data rekaman ${run.id} gagal dibaca: ${err.message}`);
+    }
+  }
+  return run;
+}
+
+export const rowCount = (run) => run.rows?.length ?? run.rowCount ?? 0;
 
 // ---- CSV ----
 

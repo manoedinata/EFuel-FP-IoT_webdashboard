@@ -1,48 +1,77 @@
-// MQTT over WebSocket: the same request and reply lines as the serial port, through a broker.
+// MQTT through the server's bridge (api/mqtt.ts): the same request and reply lines as the serial
+// port. Only the server knows the broker login; this browser needs the dashboard login.
 // Contract: "MQTT" in the firmware repo's contracts/UART-Command.md.
 
-/** A login the broker refused: codes 4 and 5 of MQTT 3.1.1. */
-function explain(err) {
-  return [4, 5].includes(err.code)
-    ? new Error('broker menolak login; periksa username dan kata sandi')
-    : new Error(`broker tidak bisa dihubungi (${err.message})`);
+// A function ends at its max duration (300 s on Hobby), so a fresh socket takes over before that.
+const ROTATE_MS = 240000;
+const RETRY_MS = 2000;
+
+function bridgeUrl() {
+  return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/mqtt`;
+}
+
+/** Opens one socket; resolves with it and its topic once the server has subscribed. */
+function dial(handlers) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(bridgeUrl());
+    let error = '';
+    ws.onmessage = (event) => {
+      const message = JSON.parse(event.data);
+      if (message.error) error = message.error;
+      else if (message.ready) resolve({ ws, ...message });
+      else handlers(ws, message);
+    };
+    ws.onclose = () => reject(new Error(error || 'server MQTT tidak bisa dihubungi'));
+  });
 }
 
 /**
- * Connects to the broker at `url` and follows the board under `topic`. Returns
- * `{ write, close }`. `onLine` gets one reply line. `onStatus(up)` says whether the board
- * can be reached: the retained status topic, or false when our own connection drops; the
- * client then reconnects by itself. `onTick` fires twice a second, like the serial
- * heartbeat that MQTT lacks. `onClose` fires once after `close()`.
+ * Connects to the board through the bridge. Returns `{ topic, write, close }`. `onLine` gets one
+ * reply line. `onStatus(up)` says whether the board can be reached: its status topic, or false
+ * when our own connection drops; this then reconnects by itself. `onTick` fires twice a second,
+ * like the serial heartbeat that MQTT lacks. `onClose` fires once after `close()`.
  */
-export async function openMqtt({ url, topic, username, password, ...on }) {
-  const { default: mqtt } = await import('mqtt'); // large, and serial does not need it
-  const client = mqtt.connect(url, {
-    username,
-    password,
-    keepalive: 10, // notice a dead link soon: a request written to it may still arrive late
-    connectTimeout: 10000,
-    reconnectPeriod: 2000,
-    queueQoSZero: false, // a request must never go out later, after a reconnect
-  });
-  client.on('error', () => {}); // without a listener it would throw
-  client.on('message', (name, payload) => {
-    const text = payload.toString();
-    if (name === `${topic}/out`) on.onLine(text);
-    else if (name === `${topic}/status`) on.onStatus(text === 'online');
-  });
-  try {
-    await new Promise((resolve, reject) => {
-      client.once('connect', resolve);
-      client.once('error', reject);
-      client.once('close', () => reject(new Error('koneksi ditolak')));
-    });
-    await client.subscribeAsync([`${topic}/out`, `${topic}/status`]);
-  } catch (err) {
-    client.end(true);
-    throw explain(err);
+export async function openMqtt(on) {
+  let current = null; // the socket whose messages count
+  let closed = false;
+  let rotation = null;
+  let retry = null;
+  let lastUp = null;
+
+  function handle(ws, message) {
+    if (ws !== current) return; // the old socket, while a new one takes over
+    if ('line' in message) on.onLine(message.line);
+    if ('up' in message && message.up !== lastUp) {
+      lastUp = message.up;
+      on.onStatus(message.up);
+    }
   }
-  client.on('close', () => on.onStatus(false));
+
+  /** Swaps in a new socket. The old one is closed only once the new one is subscribed. */
+  async function attach() {
+    const { ws, topic, up } = await dial(handle);
+    if (closed) return ws.close();
+    const old = current;
+    current = ws;
+    old?.close();
+    if (up !== undefined) handle(ws, { up });
+    ws.addEventListener('close', () => {
+      if (ws !== current || closed) return;
+      current = null;
+      if (lastUp !== false) on.onStatus((lastUp = false));
+      reconnect();
+    });
+    clearTimeout(rotation);
+    rotation = setTimeout(() => attach().catch(reconnect), ROTATE_MS);
+    return topic;
+  }
+
+  function reconnect() {
+    clearTimeout(retry);
+    if (!closed && !current) retry = setTimeout(() => attach().catch(reconnect), RETRY_MS);
+  }
+
+  const topic = await attach();
 
   // In a worker, because a background tab slows the page's own timers down.
   const script = URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 500)']));
@@ -50,16 +79,20 @@ export async function openMqtt({ url, topic, username, password, ...on }) {
   ticker.onmessage = on.onTick;
 
   return {
-    /** QoS 0 and only while connected: the client must not resend a `PUMP ON`. */
+    topic,
+    /** Only while connected: the bridge must not resend a `PUMP ON`. */
     async write(text) {
-      if (!client.connected) throw new Error('koneksi ke broker terputus');
-      client.publish(`${topic}/cmd`, text.trim(), { qos: 0, retain: false });
+      if (current?.readyState !== WebSocket.OPEN) throw new Error('koneksi ke server MQTT terputus');
+      current.send(text.trim());
     },
     async close() {
+      closed = true;
+      clearTimeout(rotation);
+      clearTimeout(retry);
       ticker.terminate();
       URL.revokeObjectURL(script);
-      client.removeAllListeners('message').removeAllListeners('close');
-      await client.endAsync().catch(() => {});
+      current?.close();
+      current = null;
       on.onClose(null);
     },
   };

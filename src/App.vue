@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router';
 import ConnectionBar from './components/ConnectionBar.vue';
 import { state, restoreConnection } from './store.js';
+import { logOut } from './auth.js';
 import { SidebarManager } from './ui/sidebar.js';
 import { ThemeManager } from './ui/theme-manager.js';
 
@@ -54,6 +55,15 @@ onMounted(() => {
               >
                 <i class="bi bi-sun-fill theme-icon-light"></i>
                 <i class="bi bi-moon-fill theme-icon-dark d-none"></i>
+              </button>
+              <button
+                class="btn btn-outline-secondary"
+                type="button"
+                title="Keluar"
+                aria-label="Keluar"
+                @click="logOut"
+              >
+                <i class="bi bi-box-arrow-right"></i>
               </button>
             </div>
           </div>

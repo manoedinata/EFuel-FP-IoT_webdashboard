@@ -4,20 +4,26 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "prisma generate && vite build",
     "preview": "vite preview",
     "test": "vitest run"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
+    "@prisma/adapter-neon": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "@vercel/functions": "^4.0.0",
     "bootstrap": "^5.3.3",
     "bootstrap-icons": "^1.13.2",
     "mqtt": "^5.17.0",
     "vue": "^3.5.13",
-    "vue-router": "^4.6.5"
+    "vue-router": "^4.6.5",
+    "ws": "^8.23.2"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.2.1",
+    "dotenv": "^18.0.10",
+    "prisma": "^7.10.1",
     "sass": "^1.108.2",
     "vite": "^6.0.7",
     "vitest": "^2.1.8"

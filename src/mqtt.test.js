@@ -7,6 +7,7 @@ vi.mock('./mqtt.js', () => ({
     broker.on = on;
     if (broker.status !== null) on.onStatus(broker.status);
     return {
+      topic: 't',
       close: async () => on.onClose(null),
       write: async (text) => {
         const line = text.trim();
@@ -48,7 +49,7 @@ beforeEach(async () => {
   });
   store = await import('./store.js');
   recorder = await import('./recorder.js');
-  await store.connect({ mqtt: { url: 'wss://x', topic: 't' } });
+  await store.connect({ mqtt: true });
   await tick(4);
 });
 
@@ -75,7 +76,7 @@ describe('over MQTT', () => {
     await store.disconnect();
     expect(store.state).toMatchObject({ link: 'offline', via: '' });
     broker.status = null;
-    await store.connect({ mqtt: { url: 'wss://x', topic: 't' } });
+    await store.connect({ mqtt: true });
     expect(store.state.link).toBe('stale');
   });
 
@@ -86,27 +87,18 @@ describe('over MQTT', () => {
       getItem: (k) => kept[k] ?? null,
       removeItem: (k) => delete kept[k],
     });
-    const login = { url: 'wss://x', topic: 't', username: 'u', password: 'p' };
     const reload = async () => {
       vi.resetModules();
       store = await import('./store.js');
       await store.restoreConnection();
     };
     await store.disconnect();
-    store.saveBroker({ ...login, remember: true });
     await store.connectMqtt();
     await reload();
-    expect(store.state.via).toBe('mqtt');
+    expect(store.state).toMatchObject({ via: 'mqtt', device: 't (MQTT)' });
     await store.disconnect();
     await reload();
     expect(store.state.via).toBe('');
-    store.saveBroker({ ...login, remember: false });
-    await store.connectMqtt();
-    expect(store.state.via).toBe('mqtt');
-    expect(kept['efuel.mqtt']).not.toContain('"p"');
-    await reload();
-    expect(store.state.via).toBe('');
-    expect(store.brokerReady()).toBe(false);
   });
 
   it('never sends a WiFi password or another USB-only request', async () => {

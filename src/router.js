@@ -4,7 +4,6 @@ import Wifi from './views/Wifi.vue';
 import Pump from './views/Pump.vue';
 import Sensors from './views/Sensors.vue';
 import Acquisition from './views/Acquisition.vue';
-import Mqtt from './views/Mqtt.vue';
 import SerialLog from './components/SerialLog.vue';
 
 // Hash history: the built site is served from any subpath, with no server rewrites.
@@ -54,15 +53,6 @@ export const router = createRouter({
         title: 'Akuisisi data',
         icon: 'bi-table',
         description: 'Rekam data sensor berlabel, lalu unduh sebagai CSV.',
-      },
-    },
-    {
-      path: '/mqtt',
-      component: Mqtt,
-      meta: {
-        title: 'MQTT',
-        icon: 'bi-cloud',
-        description: 'Pengaturan broker untuk terhubung ke board lewat internet.',
       },
     },
     {

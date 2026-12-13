@@ -1,21 +1,12 @@
 <script setup>
 import { computed } from 'vue';
-import { useRouter } from 'vue-router';
 import 'bootstrap/js/dist/dropdown';
-import { state, brokerReady, connect, connectMqtt, disconnect } from '../store.js';
+import { state, connect, connectMqtt, disconnect } from '../store.js';
 import { LINK, uptime as format } from '../labels.js';
 
 const badge = computed(() => LINK[state.link]);
 
 const uptime = computed(() => format(state.uptimeMs));
-
-const router = useRouter();
-
-function mqtt() {
-  if (brokerReady()) return connectMqtt();
-  state.error = 'Pengaturan MQTT belum lengkap. Isi dan simpan dulu.';
-  router.push('/mqtt');
-}
 </script>
 
 <template>
@@ -41,7 +32,7 @@ function mqtt() {
           USB
         </button>
       </li>
-      <li><button class="dropdown-item" type="button" @click="mqtt">MQTT</button></li>
+      <li><button class="dropdown-item" type="button" @click="connectMqtt">MQTT</button></li>
     </ul>
   </div>
   <button v-else class="btn btn-outline-secondary btn-sm" @click="disconnect">

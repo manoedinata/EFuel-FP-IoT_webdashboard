@@ -12,6 +12,8 @@ import {
   finish,
   loadRuns,
   removeRun,
+  withRows,
+  rowCount,
   toCsv,
 } from '../recorder.js';
 import { PHASE as NAMES } from '../labels.js';
@@ -36,13 +38,19 @@ const nextLabel = computed(() =>
 
 onMounted(loadRuns);
 
-function download(run) {
+async function download(run) {
+  if (!(await withRows(run)).rows) return;
   const url = URL.createObjectURL(new Blob([toCsv([run])], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;
   a.download = `efuel-${run.id}.csv`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function view(run) {
+  if (viewing.value === run.id) viewing.value = '';
+  else if ((await withRows(run)).rows) viewing.value = run.id;
 }
 
 function remove(id) {
@@ -237,14 +245,14 @@ function remove(id) {
                       {{ run.status }}
                     </span>
                   </td>
-                  <td class="text-end font-monospace">{{ run.rows.length }}</td>
+                  <td class="text-end font-monospace">{{ rowCount(run) }}</td>
                   <td class="text-end font-monospace">{{ run.failures }}</td>
                   <td class="text-end text-nowrap">
                     <button
                       class="btn btn-sm btn-outline-secondary me-1"
                       :aria-label="`Tabel rekaman ${run.id}`"
                       :aria-expanded="viewing === run.id"
-                      @click="viewing = viewing === run.id ? '' : run.id"
+                      @click="view(run)"
                     >
                       <i class="bi bi-table"></i>
                     </button>
