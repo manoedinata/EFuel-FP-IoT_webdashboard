@@ -221,7 +221,12 @@ function remove(id) {
 
     <div class="col-12">
       <div class="card">
-        <div class="card-header fw-semibold">Rekaman tersimpan</div>
+        <div class="card-header fw-semibold">
+          Rekaman tersimpan
+          <span v-if="rec.noApi" class="small text-body-secondary fw-normal ms-2">
+            di browser ini saja: tanpa database di <code>npm run dev</code>
+          </span>
+        </div>
         <p v-if="!rec.runs.length" class="card-body text-body-secondary small mb-0">
           Belum ada rekaman tersimpan.
         </p>

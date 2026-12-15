@@ -305,3 +305,14 @@ describe('progressOf', () => {
     expect(recorder.progressOf(run('baseline', { baseline: 0 }, { baseline: 0, sampel: 0, bilas: 0 }), 5000)).toBe(0);
   });
 });
+
+describe('without /api', () => {
+  // `npm run dev` answers /api with the page itself.
+  it('keeps the runs in the browser and reports no error about the database', async () => {
+    vi.stubGlobal('fetch', async () => new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } }));
+    await recorder.loadRuns();
+    expect(recorder.rec.noApi).toBe(true);
+    expect(recorder.rec.error).not.toContain('database');
+    vi.unstubAllGlobals();
+  });
+});

@@ -17,6 +17,7 @@ export const rec = reactive({
   runs: [], // the saved ones, newest first
   now: 0,
   error: '',
+  noApi: false, // `npm run dev` serves the page only: runs stay in this browser
 });
 
 let clock = null;
@@ -236,13 +237,15 @@ export async function loadRuns() {
   } catch (err) {
     loaded = false;
     rec.runs = local.reverse();
-    fail(`Daftar rekaman gagal dibaca dari database: ${err.message}`);
+    if (!(err instanceof NoApi)) fail(`Daftar rekaman gagal dibaca dari database: ${err.message}`);
   }
 }
 
 export async function removeRun(id) {
   try {
-    await api('DELETE', id);
+    await api('DELETE', id).catch((err) => {
+      if (!(err instanceof NoApi)) throw err; // without a database there is only the browser's copy
+    });
     await withRuns('readwrite', (store) => store.delete(id));
     rec.runs = rec.runs.filter((run) => run.id !== id);
   } catch (err) {
@@ -252,6 +255,8 @@ export async function removeRun(id) {
 
 // ---- Database (api/runs.ts) ----
 
+class NoApi extends Error {}
+
 async function api(method, id, body) {
   const res = await fetch(`/api/runs${id ? `?id=${encodeURIComponent(id)}` : ''}`, {
     method,
@@ -259,7 +264,8 @@ async function api(method, id, body) {
     body: body && JSON.stringify(body),
   });
   if (!res.headers.get('content-type')?.includes('application/json')) {
-    throw new Error('server /api tidak tersedia');
+    rec.noApi = true;
+    throw new NoApi('server /api tidak tersedia');
   }
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
@@ -273,7 +279,7 @@ async function upload(run, report = true) {
     run.stored = true;
     await withRuns('readwrite', (store) => store.delete(run.id));
   } catch (err) {
-    if (report) fail(`Rekaman ${run.id} belum masuk database (${err.message}); dicoba lagi saat halaman dibuka.`);
+    if (report && !(err instanceof NoApi)) fail(`Rekaman ${run.id} belum masuk database (${err.message}); dicoba lagi saat halaman dibuka.`);
   }
 }
 

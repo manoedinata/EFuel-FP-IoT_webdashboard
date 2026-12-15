@@ -47,6 +47,9 @@ const events = computed(() => {
       sub: state.supported ? 'Tekan Hubungkan, lalu pilih USB atau MQTT.' : 'Tekan Hubungkan, lalu pilih MQTT.',
     });
   }
+  if (rec.noApi) {
+    list.push({ tone: 'info', title: 'Tanpa database', sub: 'Rekaman disimpan di browser ini. Jalankan vercel dev untuk memakai database.' });
+  }
   if (rec.run) {
     list.push({ tone: 'accent', title: `Merekam: ${rec.run.label || 'tanpa label'}`, sub: PHASE[rec.run.phase], at: rec.run.startedAt });
   }
