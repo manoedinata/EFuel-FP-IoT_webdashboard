@@ -285,3 +285,23 @@ describe('toCsv', () => {
     expect(Date.parse(recorder.localIso(at))).toBe(at);
   });
 });
+
+describe('progressOf', () => {
+  const run = (phase, phaseAt, seconds = { baseline: 60, sampel: 120, bilas: 0 }) => ({
+    phase,
+    phaseAt,
+    seconds,
+  });
+
+  it('counts finished phases in full and the current one by the clock', () => {
+    expect(recorder.progressOf(run('sampel', { baseline: 0, sampel: 90_000 }), 120_000)).toBe(0.5);
+  });
+
+  it('stops at the end of a phase that runs over', () => {
+    expect(recorder.progressOf(run('baseline', { baseline: 0 }), 600_000)).toBeCloseTo(1 / 3);
+  });
+
+  it('is 0 when no phase has any time', () => {
+    expect(recorder.progressOf(run('baseline', { baseline: 0 }, { baseline: 0, sampel: 0, bilas: 0 }), 5000)).toBe(0);
+  });
+});

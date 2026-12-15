@@ -23,8 +23,7 @@
 }
 
 // Context-specific styling
-.navbar .bi { font-size: 1.125rem; }
-.sidebar-nav .bi { font-size: 1rem; width: 1.25rem; }
+.app-actions .btn .bi { font-size: 1.05rem; }
 // Icon-to-label gap only when the icon precedes other content. Icon-only
 // buttons (the icon is the last/only child) get no trailing margin, so the
 // glyph stays centered instead of being nudged left.

@@ -11,7 +11,7 @@
 //
 // All that is left for CSS is the box: `createChart()` appends a fixed-height
 // wrapper that Chart.js observes, so the canvas follows the container's width
-// (window resize, sidebar toggle) without overflowing it.
+// (window resize) without overflowing it.
 //
 // ==========================================================================
 

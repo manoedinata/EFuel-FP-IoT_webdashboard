@@ -15,7 +15,7 @@ export const router = createRouter({
       component: Dashboard,
       meta: {
         title: 'Dasbor',
-        icon: 'bi-speedometer2',
+        ownTitle: true, // the page puts the title beside its run panel, as in the Dribbble shot
         description: 'Ringkasan sensor, board, pompa, WiFi, dan rekaman.',
       },
     },
@@ -24,7 +24,6 @@ export const router = createRouter({
       component: Wifi,
       meta: {
         title: 'WiFi',
-        icon: 'bi-wifi',
         description: 'Hubungkan board ke jaringan nirkabel.',
       },
     },
@@ -33,7 +32,6 @@ export const router = createRouter({
       component: Pump,
       meta: {
         title: 'Pompa',
-        icon: 'bi-droplet',
         description: 'Nyalakan atau matikan pompa.',
       },
     },
@@ -42,7 +40,6 @@ export const router = createRouter({
       component: Sensors,
       meta: {
         title: 'Data sensor',
-        icon: 'bi-activity',
         description: 'Tegangan tiap sensor gas saat ini.',
       },
     },
@@ -51,7 +48,6 @@ export const router = createRouter({
       component: Acquisition,
       meta: {
         title: 'Akuisisi data',
-        icon: 'bi-table',
         description: 'Rekam data sensor berlabel, lalu unduh sebagai CSV.',
       },
     },
@@ -60,7 +56,6 @@ export const router = createRouter({
       component: SerialLog,
       meta: {
         title: 'Log serial',
-        icon: 'bi-code-slash',
         description: 'Pesan dari dan ke board, dan kotak untuk mengirim perintah sendiri.',
       },
     },

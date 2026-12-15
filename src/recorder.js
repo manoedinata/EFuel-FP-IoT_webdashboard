@@ -34,6 +34,25 @@ export function phaseAfter(run) {
   return phases[phases.indexOf(run.phase) + 1];
 }
 
+/**
+ * How far the run is through its planned time, 0 to 1. A phase that runs over its
+ * seconds (a manual baseline) counts as full, not more.
+ */
+export function progressOf(run, now) {
+  const phases = phasesOf(run);
+  const total = phases.reduce((sum, name) => sum + run.seconds[name], 0);
+  if (!total) return 0;
+  let done = 0;
+  for (const name of phases) {
+    if (name === run.phase) {
+      done += Math.min(run.seconds[name], Math.max(0, (now - run.phaseAt[name]) / 1000));
+      break;
+    }
+    done += run.seconds[name];
+  }
+  return done / total;
+}
+
 /** Adds to the shown error: a later failure must not hide one about the pump. */
 function fail(message) {
   if (!rec.error.includes(message)) rec.error = [rec.error, message].filter(Boolean).join(' ');

@@ -13,17 +13,6 @@
   --bs-secondary-bg: var(--surface-sunken);
   --bs-tertiary-bg: var(--surface-sunken);
 
-  .admin-header .navbar {
-    // Opaque, not translucent. The blurred 95%-alpha bar was picking up whatever
-    // scrolled underneath it and tinting the whole chrome.
-    background-color: var(--surface-panel) !important;
-    backdrop-filter: none;
-  }
-
-  .admin-sidebar {
-    background-color: var(--surface-panel);
-  }
-
   .card {
     background-color: var(--surface-panel);
   }

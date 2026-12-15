@@ -34,7 +34,7 @@ const c = computed(() => {
       <polyline
         :points="c.points"
         fill="none"
-        stroke="var(--bs-primary)"
+        stroke="var(--accent-vivid)"
         stroke-width="1.5"
         vector-effect="non-scaling-stroke"
       />

@@ -2,18 +2,17 @@
 // Card Components
 // ==========================================================================
 //
-// Cards are flat. A 1px border defines the panel; there is no drop shadow and
-// no hover lift. On a dashboard almost everything is a card, so shadowing them
-// makes the whole page appear to hover a few pixels off the background and
-// destroys any real sense of depth — the shadow stops meaning "this floats."
+// Cards are white panels with a soft, wide shadow on a grey ground, and no
+// border. The dark theme swaps the shadow for a border (see themes/_dark.scss).
+// No hover lift: a card that moves under the pointer reads as a button.
 //
 // ==========================================================================
 
 .card {
   background-color: var(--surface-panel);
-  border: 1px solid var(--bs-border-color);
-  border-radius: var(--border-radius);
-  box-shadow: none;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: var(--border-radius-xl);
+  box-shadow: var(--card-shadow);
 
   .card-header {
     background-color: transparent;
@@ -157,7 +156,7 @@
   // below" rather than as a clipping bug.
   mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent);
 
-  // Thin scrollbar, matching the sidebar's. A default-width bar inside a card
+  // Thin scrollbar. A default-width bar inside a card
   // reads as a rendering accident rather than an affordance.
   scrollbar-width: thin;
   scrollbar-color: var(--bs-border-color) transparent;

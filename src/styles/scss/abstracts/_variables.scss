@@ -2,16 +2,16 @@
 // Design Tokens — Bootstrap 5 Overrides
 // ==========================================================================
 //
-// Direction: "refined neutral". The rules that keep it coherent:
+// Direction: "soft industrial", after an IoT monitoring shot on Dribbble. The
+// rules that keep it coherent:
 //
-//   1. Structure comes from 1px hairline borders, not drop shadows. Shadows are
-//      reserved for things that genuinely float above the page — dropdowns,
-//      modals, popovers, the mobile sidebar. A static card never has one.
-//   2. The accent is an interaction signal, not decoration. It marks primary
-//      actions, the active nav item and focus rings. It does not tint icon
-//      tiles, headings or backgrounds.
+//   1. Panels are white, rounded cards that lift off a grey ground with a soft,
+//      wide shadow, not a hairline border. In the dark theme the shadow would
+//      not show, so there a card gets a 1px border instead.
+//   2. Orange is the only accent. It marks primary actions, live values, the
+//      gauge and focus rings. It does not tint headings or backgrounds.
 //   3. The neutral ramp carries the UI. Semantic hues appear only where they
-//      mean something (a status, a delta, a validation state).
+//      mean something (a status, a validation state).
 //
 // ==========================================================================
 
@@ -38,7 +38,8 @@ $gray-950: #09090b;
 // --------------------------------------------------------------------------
 // All 600-step: dark enough to hold 4.5:1 against white for text, saturated
 // enough to stay legible as a 2px chart line.
-$primary:   #2563eb;  // Blue 600  — the single accent
+// Orange 700, not 600: white button text needs 4.5:1, and Orange 600 holds only 3.6.
+$primary:   #c2410c;  // Orange 700 — the single accent
 $secondary: #52525b;  // Zinc 600
 $success:   #16a34a;  // Green 600
 $info:      #0891b2;  // Cyan 600
@@ -99,33 +100,30 @@ $spacers: (
 // --------------------------------------------------------------------------
 // Border radius
 // --------------------------------------------------------------------------
-// Halved from the old scale. 12px on a card plus 16px on an inner tile reads as
-// a consumer app; 8px reads as a tool.
-$border-radius:     0.5rem;    // 8px
-$border-radius-sm:  0.375rem;  // 6px
-$border-radius-lg:  0.625rem;  // 10px
-$border-radius-xl:  0.75rem;   // 12px
-$border-radius-2xl: 1rem;      // 16px
+// Round, like the shot: cards at 16px, controls at 10px, tabs and chips as pills.
+$border-radius:     0.625rem;  // 10px
+$border-radius-sm:  0.5rem;    // 8px
+$border-radius-lg:  0.75rem;   // 12px
+$border-radius-xl:  1rem;      // 16px
+$border-radius-2xl: 1.25rem;   // 20px
+$border-radius-pill: 50rem;
 
 $border-color: $gray-200;
 
 // --------------------------------------------------------------------------
 // Shadows
 // --------------------------------------------------------------------------
-// Only for genuinely floating surfaces. Tighter and less opaque than the old
-// set, which used 0.1 alpha at a 6px blur on every card.
+// $box-shadow-card is the soft lift every card has in the light theme; the rest
+// are for surfaces that float (dropdowns, modals).
 $box-shadow-sm: 0 1px 2px rgba(9, 9, 11, 0.04);
 $box-shadow:    0 1px 3px rgba(9, 9, 11, 0.06), 0 1px 2px rgba(9, 9, 11, 0.04);
 $box-shadow-lg: 0 8px 24px rgba(9, 9, 11, 0.08), 0 2px 6px rgba(9, 9, 11, 0.04);
 $box-shadow-xl: 0 16px 40px rgba(9, 9, 11, 0.12), 0 4px 10px rgba(9, 9, 11, 0.05);
+$box-shadow-card: 0 1px 2px rgba(9, 9, 11, 0.04), 0 8px 24px rgba(9, 9, 11, 0.05);
 
 // --------------------------------------------------------------------------
 // Layout
 // --------------------------------------------------------------------------
-$sidebar-width: 240px;
-$sidebar-mini-width: 64px;
-$header-height: 56px;   // was 64px — reclaims vertical space for content
-$footer-height: 56px;
 
 // --------------------------------------------------------------------------
 // Transitions
@@ -156,8 +154,8 @@ $navbar-brand-font-size: 1rem;
 
 $card-border-width: 1px;
 $card-border-color: $border-color;
-$card-border-radius: $border-radius;
-$card-box-shadow: none;      // structure comes from the border
+$card-border-radius: $border-radius-xl;
+$card-box-shadow: $box-shadow-card;
 $card-cap-bg: transparent;
 
 $btn-border-radius: $border-radius-sm;
@@ -207,10 +205,6 @@ $dark-primary: $primary;
 // Runtime custom properties
 // --------------------------------------------------------------------------
 :root {
-  --sidebar-width: #{$sidebar-width};
-  --sidebar-mini-width: #{$sidebar-mini-width};
-  --header-height: #{$header-height};
-  --footer-height: #{$footer-height};
 
   --transition-base: #{$transition-base};
   --transition-fast: #{$transition-fast};
@@ -219,15 +213,30 @@ $dark-primary: $primary;
   --border-radius: #{$border-radius};
   --border-radius-sm: #{$border-radius-sm};
   --border-radius-lg: #{$border-radius-lg};
+  --border-radius-xl: #{$border-radius-xl};
 
   --box-shadow: #{$box-shadow};
   --box-shadow-sm: #{$box-shadow-sm};
   --box-shadow-lg: #{$box-shadow-lg};
+  --card-shadow: #{$box-shadow-card};
+
+  // The brighter orange of the gauge, the rig drawing and the charts: marks, not
+  // text, so it needs only 3:1.
+  --accent-vivid: #{$orange};
+
+  // Sensor series, in this fixed order (MQ2, MQ3, MQ5, MQ6, MQ135): the dataviz
+  // skill's validated categorical slots 1-5.
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
 
   // Surface roles. The app background is one step down from panels so that a
   // flat, borderless panel still reads as a distinct surface.
-  --surface-app: #{$gray-50};
-  --surface-panel: #ffffff;
+  // Warm off-white, as in the shot, not the cool zinc of the ramp.
+  --surface-app: #f3f1ee;
+  --surface-panel: #fcfbfa;
   --surface-sunken: #{$gray-100};
   --surface-hover: #{$gray-100};
 
@@ -239,7 +248,7 @@ $dark-primary: $primary;
   // Text-emphasis tokens. Bootstrap 5.3 auto-computes these, but its defaults
   // land too light against white for our 600-step base colors. Pinned to the
   // 700-step equivalents, all of which clear 4.5:1 for normal text.
-  --bs-primary-text-emphasis: #1d4ed8;  // Blue 700
+  --bs-primary-text-emphasis: #9a3412;  // Orange 800
   --bs-success-text-emphasis: #15803d;  // Green 700
   --bs-danger-text-emphasis:  #b91c1c;  // Red 700
   --bs-warning-text-emphasis: #b45309;  // Amber 700
@@ -251,13 +260,20 @@ $dark-primary: $primary;
   --surface-panel: #{$gray-900};
   --surface-sunken: #{$gray-950};
   --surface-hover: #{$gray-800};
+  --card-shadow: none; // a shadow does not show on a dark ground: cards get a border
+  --accent-vivid: #fb923c; // Orange 400
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
 
   --ink-primary: #{$gray-100};
   --ink-secondary: #{$gray-400};
   --ink-muted: #{$gray-500};
 
   // Lighter against a dark ground — 300-step equivalents.
-  --bs-primary-text-emphasis: #93c5fd;  // Blue 300
+  --bs-primary-text-emphasis: #fdba74;  // Orange 300
   --bs-success-text-emphasis: #86efac;  // Green 300
   --bs-danger-text-emphasis:  #fca5a5;  // Red 300
   --bs-warning-text-emphasis: #fcd34d;  // Amber 300
