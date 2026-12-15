@@ -70,20 +70,27 @@ onMounted(() => {
 
       <main id="main-content" class="admin-main">
         <div class="container-fluid px-3 px-md-4 pb-3 pb-md-4 pt-2">
-          <div v-if="!route.meta.ownTitle" class="d-flex justify-content-between align-items-center mb-4">
-            <PageTitle />
-          </div>
+          <!-- The title moves with its page, so the whole page is one transition. -->
+          <RouterView v-slot="{ Component }">
+            <Transition name="page" mode="out-in">
+              <div :key="route.path" class="page">
+                <div v-if="!route.meta.ownTitle" class="d-flex justify-content-between align-items-center mb-4">
+                  <PageTitle />
+                </div>
 
-          <div v-if="!state.supported && state.link === 'offline'" class="alert alert-warning">
-            Browser ini tidak mendukung koneksi USB. Pakai MQTT, atau buka dasbor di Chrome, Edge, atau browser
-            Chromium lain.
-          </div>
-          <div v-else-if="state.error" class="alert alert-warning d-flex">
-            <span>{{ state.error }}</span>
-            <button class="btn-close ms-auto" aria-label="Tutup" @click="state.error = ''"></button>
-          </div>
+                <div v-if="!state.supported && state.link === 'offline'" class="alert alert-warning">
+                  Browser ini tidak mendukung koneksi USB. Pakai MQTT, atau buka dasbor di Chrome, Edge, atau
+                  browser Chromium lain.
+                </div>
+                <div v-else-if="state.error" class="alert alert-warning d-flex">
+                  <span>{{ state.error }}</span>
+                  <button class="btn-close ms-auto" aria-label="Tutup" @click="state.error = ''"></button>
+                </div>
 
-          <RouterView />
+                <component :is="Component" />
+              </div>
+            </Transition>
+          </RouterView>
         </div>
       </main>
     </div>

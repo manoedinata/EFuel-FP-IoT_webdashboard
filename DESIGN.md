@@ -139,9 +139,17 @@ shows "—" and "Tidak merekam".
 
 ## Motion
 
-Only to show something real: the pump's impeller turns and the pipe flow runs while the
-pump is on. Both stop under `prefers-reduced-motion`. No hover lifts on cards or
-buttons.
+Only to show something real, or to show where you went:
+
+- The pump's impeller turns and the pipe flow runs while the pump is on.
+- On a page change (the `page` transition in `layout/_main.scss`):
+  - The old page shrinks and blurs away in 180ms.
+  - The new page is revealed top to bottom behind an orange scan line, over a faint
+    grid that fades.
+  - Its cards arrive one after another, each with a short orange glow.
+  - The whole change takes under a second.
+
+All of it stops under `prefers-reduced-motion`. No hover lifts on cards or buttons.
 
 ## Accessibility
 
