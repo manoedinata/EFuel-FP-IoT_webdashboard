@@ -48,7 +48,7 @@ function time(at) {
         <span :class="{ 'text-info': entry.dir === 'tx' }">{{ entry.text }}</span>
       </div>
     </div>
-    <div class="card-footer">
+    <div class="card-footer border-0 pt-0">
       <form class="d-flex gap-2" @submit.prevent="submit">
         <input
           v-model="command"
@@ -68,5 +68,8 @@ function time(at) {
 <style scoped>
 .log {
   height: 16rem;
+  margin: 0.5rem 1rem;
+  border-radius: var(--border-radius);
+  background-color: var(--surface-sunken);
 }
 </style>

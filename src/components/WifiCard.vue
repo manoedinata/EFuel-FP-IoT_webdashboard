@@ -23,76 +23,76 @@ function submit() {
 
 <template>
   <div class="card">
-    <div class="card-header d-flex flex-wrap align-items-center gap-2">
-      <span class="fw-semibold">WiFi</span>
-      <span class="badge" :class="status.css">{{ status.label }}</span>
-      <div class="d-flex gap-2 ms-auto">
+    <div class="card-body p-3">
+      <div class="card-head">
+        <h2>WiFi</h2>
         <button
-          class="btn btn-sm btn-outline-danger"
+          class="card-go border-0"
+          type="button"
+          title="Segarkan"
+          aria-label="Segarkan status WiFi"
+          :disabled="offline"
+          @click="refreshWifi"
+        >
+          <i class="bi bi-arrow-clockwise"></i>
+        </button>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <p class="metric mb-0">
+          <span class="status-dot align-middle" :class="status.css.replace('text-bg-', 'bg-')"></span>{{ status.label }}
+        </p>
+        <button
+          class="btn btn-sm btn-outline-danger ms-auto"
           :disabled="locked || !linked"
           @click="disconnectWifi"
         >
           Putuskan
         </button>
-        <button class="btn btn-sm btn-outline-secondary" :disabled="offline" @click="refreshWifi">
-          Segarkan
-        </button>
       </div>
-    </div>
-    <div class="card-body">
-      <div v-if="state.via === 'mqtt'" class="alert alert-info py-2 small">
+
+      <div v-if="state.via === 'mqtt'" class="alert alert-info py-2 mt-3 mb-0">
         Lewat MQTT, WiFi hanya bisa dilihat. Hubungkan board dengan USB untuk mengubahnya.
       </div>
-      <dl class="row mb-0 small">
-        <dt class="col-4 col-sm-3 text-body-secondary fw-normal">IP</dt>
-        <dd class="col-8 col-sm-9 font-monospace">{{ state.wifi.ip || '—' }}</dd>
-        <dt class="col-4 col-sm-3 text-body-secondary fw-normal">MAC</dt>
-        <dd class="col-8 col-sm-9 font-monospace">{{ state.wifi.mac || '—' }}</dd>
-        <dt v-if="state.wifi.reason" class="col-4 col-sm-3 text-body-secondary fw-normal">
-          Alasan
-        </dt>
-        <dd v-if="state.wifi.reason" class="col-8 col-sm-9 font-monospace">
-          {{ state.wifi.reason }}
-        </dd>
-      </dl>
 
-      <div v-if="state.wifi.saveFail" class="alert alert-warning py-2 mt-3 mb-0 small">
+      <ul class="facts mt-3">
+        <li>
+          <span class="fact-icon"><i class="bi bi-geo-alt"></i></span>
+          <span class="text-body-secondary">IP</span>
+          <span class="ms-auto font-monospace">{{ state.wifi.ip || '—' }}</span>
+        </li>
+        <li>
+          <span class="fact-icon"><i class="bi bi-hdd"></i></span>
+          <span class="text-body-secondary">MAC</span>
+          <span class="ms-auto font-monospace">{{ state.wifi.mac || '—' }}</span>
+        </li>
+        <li v-if="state.wifi.reason">
+          <span class="fact-icon"><i class="bi bi-info-circle"></i></span>
+          <span class="text-body-secondary">Alasan</span>
+          <span class="ms-auto font-monospace text-end text-break">{{ state.wifi.reason }}</span>
+        </li>
+        <li>
+          <span class="fact-icon"><i class="bi bi-wifi"></i></span>
+          <span class="text-body-secondary">Jangkauan</span>
+          <span v-if="state.tx.dbm" class="font-monospace text-body-secondary small ms-auto">{{ state.tx.dbm }} dBm</span>
+          <span class="segmented" :class="{ 'ms-auto': !state.tx.dbm }" role="group" aria-label="Daya pancar">
+            <button type="button" :aria-pressed="state.tx.level === 'LOW'" :disabled="locked" @click="setTxPower('LOW')">
+              Normal
+            </button>
+            <button type="button" :aria-pressed="state.tx.level === 'MAX'" :disabled="locked" @click="setTxPower('MAX')">
+              Jauh
+            </button>
+          </span>
+        </li>
+      </ul>
+      <p class="form-text mt-1 mb-0">Jangkauan berlaku saat tersambung berikutnya.</p>
+
+      <div v-if="state.wifi.saveFail" class="alert alert-warning py-2 mt-3 mb-0">
         Terhubung, tetapi jaringan gagal disimpan ke flash. Board tidak akan tersambung lagi
         setelah menyala ulang.
       </div>
 
-      <div class="d-flex align-items-center gap-2 mt-3 small">
-        <span class="text-body-secondary">Jangkauan</span>
-        <div class="btn-group btn-group-sm" role="group" aria-label="Daya pancar">
-          <button
-            type="button"
-            class="btn"
-            :class="state.tx.level === 'LOW' ? 'btn-primary' : 'btn-outline-secondary'"
-            :disabled="locked"
-            @click="setTxPower('LOW')"
-          >
-            Normal
-          </button>
-          <button
-            type="button"
-            class="btn"
-            :class="state.tx.level === 'MAX' ? 'btn-primary' : 'btn-outline-secondary'"
-            :disabled="locked"
-            @click="setTxPower('MAX')"
-          >
-            Jauh
-          </button>
-        </div>
-        <span v-if="state.tx.dbm" class="font-monospace text-body-secondary"
-          >{{ state.tx.dbm }} dBm</span
-        >
-        <span class="text-body-secondary ms-auto d-none d-sm-inline">
-          Berlaku saat tersambung berikutnya.
-        </span>
-      </div>
-
-      <hr />
-
+      <h3 class="h6 fw-medium mt-4 mb-2">Sambungkan ke jaringan</h3>
       <form class="row g-2 align-items-end" autocomplete="off" @submit.prevent="submit">
         <div class="col-12 col-sm">
           <label class="form-label small mb-1" for="ssid">SSID</label>

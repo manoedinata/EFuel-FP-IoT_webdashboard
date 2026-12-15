@@ -70,6 +70,10 @@
 }
 
 // A peach glow rising from the bottom of the page, as in the shot.
+.admin-wrapper {
+  min-height: 100dvh;
+}
+
 [data-bs-theme="light"] .admin-wrapper {
   background: radial-gradient(120% 60% at 50% 100%, rgba(249, 115, 22, 0.09), transparent 70%) fixed;
 }

@@ -64,7 +64,7 @@ function remove(id) {
 </script>
 
 <template>
-  <div class="row g-4">
+  <div class="row g-3">
     <div v-if="rec.error" class="col-12">
       <div class="alert alert-danger d-flex mb-0" role="alert">
         <span>{{ rec.error }}</span>
@@ -166,22 +166,29 @@ function remove(id) {
             Belum ada rekaman yang berjalan. Isi formulir, lalu tekan Mulai.
           </p>
           <template v-else>
-            <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-              <div>
-                <div class="small text-body-secondary">
-                  Fase {{ phases.indexOf(rec.run.phase) + 1 }} dari {{ phases.length }}
-                </div>
-                <div class="h5 mb-0">{{ NAMES[rec.run.phase] }}</div>
-              </div>
-              <span class="font-monospace h5 mb-0" :class="{ 'text-success': elapsed >= target }">
-                {{ elapsed }} / {{ target }} s
-              </span>
+            <ol class="segmented mb-3" aria-label="Fase">
+              <li
+                v-for="(name, i) in phases"
+                :key="name"
+                :class="{ done: i < phases.indexOf(rec.run.phase), active: name === rec.run.phase }"
+                :aria-current="name === rec.run.phase ? 'step' : undefined"
+              >
+                {{ NAMES[name] }}
+              </li>
+            </ol>
+            <div class="d-flex flex-wrap align-items-end gap-3">
+              <p class="metric mb-0">
+                {{ elapsed }}<small>/ {{ target }} s</small>
+              </p>
               <button v-if="next && !rec.run.auto" class="btn btn-primary ms-auto" @click="nextPhase">
                 {{ nextLabel }}
               </button>
               <span v-else class="small text-body-secondary ms-auto">
                 {{ next ? 'Lanjut sendiri.' : 'Berhenti sendiri.' }}
               </span>
+            </div>
+            <div class="meter mb-3" role="progressbar" :aria-valuenow="Math.min(elapsed, target)" aria-valuemin="0" :aria-valuemax="target" :aria-label="`Waktu fase ${NAMES[rec.run.phase]}`">
+              <span :style="{ width: `${Math.min(100, (elapsed / target) * 100)}%` }"></span>
             </div>
             <div
               v-if="rec.run.auto && rec.run.phase === 'bilas'"

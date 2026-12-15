@@ -1,0 +1,265 @@
+// ==========================================================================
+// Panel parts — the vocabulary of DESIGN.md
+// ==========================================================================
+//
+// The pieces every page builds its cards from: a head with a title and a small
+// square link, a big light number, a hatched meter, a pill segmented control,
+// a list of facts with icon tiles, and tinted notices. Pages compose these;
+// they do not restyle them.
+//
+// ==========================================================================
+
+// --------------------------------------------------------------------------
+// Card head: a title, and on the right a 28px square that opens the full page
+// --------------------------------------------------------------------------
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+
+  h2 {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+}
+
+.card-go {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.5rem;
+  background-color: var(--surface-sunken);
+  color: var(--ink-secondary);
+  font-size: 0.75rem;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    color: #fff;
+    background-color: var(--accent-vivid);
+  }
+}
+
+// --------------------------------------------------------------------------
+// Metric: the big number. Light, not bold: size makes it the headline.
+// --------------------------------------------------------------------------
+.metric {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 2rem;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+
+  small {
+    margin-left: 0.375rem;
+    font-size: 0.8125rem;
+    letter-spacing: 0;
+    color: var(--ink-muted);
+  }
+}
+
+.metric-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+// Only where there is a real target to measure against.
+.meter {
+  margin-top: 0.75rem;
+  height: 0.5rem;
+  border-radius: 50rem;
+  background: repeating-linear-gradient(-45deg, var(--bs-border-color) 0 2px, transparent 2px 6px);
+  overflow: hidden;
+
+  > span {
+    display: block;
+    height: 100%;
+    border-radius: 50rem;
+    background: linear-gradient(90deg, #fdba74, var(--accent-vivid));
+    transition: width 0.5s ease;
+  }
+}
+
+// --------------------------------------------------------------------------
+// Segmented control: pills in a white track; the chosen one is the dark pill.
+// Works on <li> (a read-only indicator) and on <button> (a choice).
+// --------------------------------------------------------------------------
+.segmented {
+  display: inline-flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  border-radius: 50rem;
+  background-color: var(--surface-panel);
+  box-shadow: var(--card-shadow);
+
+  [data-bs-theme="dark"] & {
+    border: 1px solid var(--bs-border-color);
+  }
+
+  .card & {
+    background-color: var(--surface-sunken);
+    box-shadow: none;
+  }
+
+  > li,
+  > button {
+    padding: 0.375rem 0.875rem;
+    border: 0;
+    border-radius: 50rem;
+    background: none;
+    color: var(--ink-muted);
+    font: inherit;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  > button {
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+    &:hover:not(:disabled) {
+      color: var(--ink-primary);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--bs-primary);
+      outline-offset: 2px;
+    }
+  }
+
+  > .done {
+    color: var(--ink-secondary);
+  }
+
+  > .active,
+  > [aria-pressed="true"] {
+    color: var(--surface-panel);
+    background-color: var(--ink-primary);
+
+    &:hover:not(:disabled) {
+      color: var(--surface-panel);
+    }
+  }
+}
+
+// --------------------------------------------------------------------------
+// Facts: label on the left with an icon tile, value on the right
+// --------------------------------------------------------------------------
+.facts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+  }
+
+  > li + li {
+    border-top: 1px solid var(--bs-border-color);
+  }
+}
+
+.fact-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.5rem;
+  background-color: var(--surface-sunken);
+  color: var(--ink-secondary);
+  font-size: 0.8125rem;
+}
+
+// A status colour beside its label, never instead of it.
+.status-dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.375rem;
+  border-radius: 50%;
+}
+
+// --------------------------------------------------------------------------
+// Notices: tinted rows with a square dot, as in the shot's "Alerts & Events"
+// --------------------------------------------------------------------------
+.notices {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notice {
+  --tone: var(--bs-secondary);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
+  border-radius: var(--border-radius);
+  background-color: color-mix(in srgb, var(--tone) 8%, transparent);
+  font-size: 0.8125rem;
+
+  &::before {
+    content: "";
+    flex-shrink: 0;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-top: 0.375rem;
+    border-radius: 2px;
+    background-color: var(--tone);
+  }
+
+  &.tone-danger { --tone: var(--bs-danger); }
+  &.tone-warning { --tone: var(--bs-warning); }
+  &.tone-success { --tone: var(--bs-success); }
+  &.tone-accent { --tone: var(--accent-vivid); }
+  &.tone-info { --tone: var(--bs-info); }
+}
+
+// Bootstrap alerts take the same look, so a page's warnings match the notices.
+.alert {
+  border-radius: var(--border-radius);
+  font-size: 0.8125rem;
+}
+
+// --------------------------------------------------------------------------
+// Page split: a wide hero or main card on the left, a side panel on the right
+// --------------------------------------------------------------------------
+.page-split {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+
+  @include media-breakpoint-up(lg) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+.card-go:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}

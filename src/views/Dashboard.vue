@@ -75,11 +75,11 @@ onUnmounted(watchSensors());
     <aside class="dash-side">
       <div class="dash-period">
         <span class="text-body-secondary">Fase:</span>
-        <ol class="run-phases" aria-label="Fase rekaman">
+        <ol class="segmented" aria-label="Fase rekaman">
           <li
             v-for="(name, i) in phases"
             :key="name"
-            :class="{ done: i < current, now: i === current }"
+            :class="{ done: i < current, active: i === current }"
             :aria-current="i === current ? 'step' : undefined"
           >
             {{ PHASE[name] }}
@@ -89,19 +89,19 @@ onUnmounted(watchSensors());
 
       <div class="card dash-gauge">
         <div class="card-body p-3">
-          <div class="dash-card-head">
+          <div class="card-head">
             <h2>Akuisisi data</h2>
-            <RouterLink to="/acquisition" class="dash-go" aria-label="Buka Akuisisi data">
+            <RouterLink to="/acquisition" class="card-go" aria-label="Buka Akuisisi data">
               <i class="bi bi-arrows-angle-expand"></i>
             </RouterLink>
           </div>
           <RunGauge />
-          <ul class="dash-facts">
+          <ul class="facts">
             <li v-for="f in facts" :key="f.label">
-              <span class="dash-fact-icon"><i class="bi" :class="f.icon"></i></span>
+              <span class="fact-icon"><i class="bi" :class="f.icon"></i></span>
               <span class="text-body-secondary">{{ f.label }}</span>
               <span class="ms-auto text-end">
-                <span v-if="f.dot" class="dash-dot" :class="f.dot"></span>{{ f.value }}
+                <span v-if="f.dot" class="status-dot" :class="f.dot"></span>{{ f.value }}
               </span>
             </li>
           </ul>
@@ -112,18 +112,18 @@ onUnmounted(watchSensors());
     <div class="dash-metrics">
       <div class="card dash-metric">
         <div class="card-body p-3">
-          <div class="dash-card-head">
+          <div class="card-head">
             <h2>Waktu fase</h2>
-            <RouterLink to="/acquisition" class="dash-go" aria-label="Buka Akuisisi data">
+            <RouterLink to="/acquisition" class="card-go" aria-label="Buka Akuisisi data">
               <i class="bi bi-arrow-up-right"></i>
             </RouterLink>
           </div>
-          <p class="dash-big">{{ elapsed ?? '—' }}<small>s</small></p>
-          <div class="dash-foot">
+          <p class="metric">{{ elapsed ?? '—' }}<small>s</small></p>
+          <div class="metric-foot">
             <span>{{ rec.run ? PHASE[rec.run.phase] : 'Tidak merekam' }}</span>
             <span v-if="target">Target {{ target }} s</span>
           </div>
-          <div class="dash-bar">
+          <div class="meter">
             <span :style="{ width: `${target ? Math.min(100, (elapsed / target) * 100) : 0}%` }"></span>
           </div>
         </div>
@@ -131,14 +131,14 @@ onUnmounted(watchSensors());
 
       <div class="card dash-metric">
         <div class="card-body p-3">
-          <div class="dash-card-head">
+          <div class="card-head">
             <h2>Baris data</h2>
-            <RouterLink to="/acquisition" class="dash-go" aria-label="Buka Akuisisi data">
+            <RouterLink to="/acquisition" class="card-go" aria-label="Buka Akuisisi data">
               <i class="bi bi-arrow-up-right"></i>
             </RouterLink>
           </div>
-          <p class="dash-big">{{ run ? rowCount(run) : '—' }}<small>baris</small></p>
-          <div class="dash-foot">
+          <p class="metric">{{ run ? rowCount(run) : '—' }}<small>baris</small></p>
+          <div class="metric-foot">
             <span>{{ rec.run ? 'Rekaman berjalan' : run ? 'Rekaman terakhir' : 'Belum ada rekaman' }}</span>
           </div>
         </div>
@@ -146,14 +146,14 @@ onUnmounted(watchSensors());
 
       <div class="card dash-metric">
         <div class="card-body p-3">
-          <div class="dash-card-head">
+          <div class="card-head">
             <h2>Gagal baca</h2>
-            <RouterLink to="/sensors" class="dash-go" aria-label="Buka Data sensor">
+            <RouterLink to="/sensors" class="card-go" aria-label="Buka Data sensor">
               <i class="bi bi-arrow-up-right"></i>
             </RouterLink>
           </div>
-          <p class="dash-big">{{ rec.run ? rec.run.failures : '—' }}<small>kali</small></p>
-          <div class="dash-foot">
+          <p class="metric">{{ rec.run ? rec.run.failures : '—' }}<small>kali</small></p>
+          <div class="metric-foot">
             <span v-if="rec.run">dari {{ rowCount(rec.run) * SENSORS.length }} bacaan</span>
             <span v-else>Hanya saat merekam</span>
           </div>
@@ -162,14 +162,14 @@ onUnmounted(watchSensors());
 
       <div class="card dash-metric">
         <div class="card-body p-3">
-          <div class="dash-card-head">
+          <div class="card-head">
             <h2>Rekaman</h2>
-            <RouterLink to="/acquisition" class="dash-go" aria-label="Buka Akuisisi data">
+            <RouterLink to="/acquisition" class="card-go" aria-label="Buka Akuisisi data">
               <i class="bi bi-arrow-up-right"></i>
             </RouterLink>
           </div>
-          <p class="dash-big">{{ rec.runs.length }}<small>tersimpan</small></p>
-          <div class="dash-foot">
+          <p class="metric">{{ rec.runs.length }}<small>tersimpan</small></p>
+          <div class="metric-foot">
             <span>Unduh CSV di Akuisisi data</span>
           </div>
         </div>
@@ -178,9 +178,9 @@ onUnmounted(watchSensors());
 
     <div class="card dash-chart">
       <div class="card-body d-flex flex-column p-3">
-        <div class="dash-card-head">
+        <div class="card-head">
           <h2><i class="bi bi-activity me-2"></i>Data sensor</h2>
-          <RouterLink to="/sensors" class="dash-go" aria-label="Buka Data sensor">
+          <RouterLink to="/sensors" class="card-go" aria-label="Buka Data sensor">
             <i class="bi bi-arrows-angle-expand"></i>
           </RouterLink>
         </div>
@@ -190,20 +190,18 @@ onUnmounted(watchSensors());
 
     <div class="card dash-events">
       <div class="card-body d-flex flex-column p-3">
-        <div class="dash-card-head">
+        <div class="card-head">
           <h2><i class="bi bi-folder2 me-2"></i>Peristiwa</h2>
         </div>
-        <ul class="dash-event-list">
-          <li v-for="(e, i) in events" :key="i" :class="`tone-${e.tone}`">
-            <span class="dash-event-dot"></span>
+        <ul class="notices dash-events-list">
+          <li v-for="(e, i) in events" :key="i" class="notice" :class="`tone-${e.tone}`">
             <span class="flex-grow-1 min-w-0">
               <span class="d-block fw-medium text-truncate">{{ e.title }}</span>
               <span class="d-block small text-body-secondary text-break">{{ e.sub }}</span>
             </span>
             <span v-if="e.at" class="small text-body-secondary text-nowrap">{{ clock(e.at) }}</span>
           </li>
-          <li v-if="!events.length" class="tone-info">
-            <span class="dash-event-dot"></span>
+          <li v-if="!events.length" class="notice tone-info">
             <span class="small text-body-secondary">Belum ada peristiwa.</span>
           </li>
         </ul>
@@ -250,175 +248,13 @@ onUnmounted(watchSensors());
   gap: 0.75rem;
 }
 
-.run-phases {
-  display: flex;
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0.25rem;
-  list-style: none;
-  border-radius: 50rem;
-  background-color: var(--surface-panel);
-  box-shadow: var(--card-shadow);
-}
-
-.run-phases li {
-  padding: 0.375rem 0.875rem;
-  border-radius: 50rem;
-  color: var(--ink-muted);
-}
-
-.run-phases li.done {
-  color: var(--ink-secondary);
-}
-
-.run-phases li.now {
-  color: var(--surface-panel);
-  background-color: var(--ink-primary);
-}
-
-.dash-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-}
-
-.dash-card-head h2 {
-  margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 500;
-}
-
-.dash-go {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 0.5rem;
-  background-color: var(--surface-sunken);
-  color: var(--ink-secondary);
-  font-size: 0.75rem;
-}
-
-.dash-go:hover {
-  color: #fff;
-  background-color: var(--accent-vivid);
-}
-
-.dash-facts {
-  margin: 0.75rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.dash-facts li {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0;
-}
-
-.dash-facts li + li {
-  border-top: 1px solid var(--bs-border-color);
-}
-
-.dash-fact-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 0.5rem;
-  background-color: var(--surface-sunken);
-  color: var(--ink-secondary);
-  font-size: 0.8125rem;
-}
-
-.dash-dot {
-  display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
-  margin-right: 0.375rem;
-  border-radius: 50%;
-}
-
-.dash-big {
-  margin: 0.25rem 0 0.75rem;
-  font-size: 2rem;
-  font-weight: 300;
-  letter-spacing: -0.02em;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.dash-big small {
-  margin-left: 0.375rem;
-  font-size: 0.8125rem;
-  letter-spacing: 0;
-  color: var(--ink-muted);
-}
-
-.dash-foot {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.75rem;
-  color: var(--ink-muted);
-}
-
-/* The shot's progress bar: a solid fill, then a hatched track for what is left. */
-.dash-bar {
+.dash-gauge .facts {
   margin-top: 0.75rem;
-  height: 0.5rem;
-  border-radius: 50rem;
-  background: repeating-linear-gradient(-45deg, var(--bs-border-color) 0 2px, transparent 2px 6px);
-  overflow: hidden;
 }
 
-.dash-bar span {
-  display: block;
-  height: 100%;
-  border-radius: 50rem;
-  background: linear-gradient(90deg, #fdba74, var(--accent-vivid));
-  transition: width 0.5s ease;
-}
-
-.dash-event-list {
-  display: grid;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.dash-events-list {
   overflow-y: auto;
   scrollbar-width: thin;
-}
-
-.dash-event-list li {
-  --tone: var(--bs-secondary);
-  display: flex;
-  align-items: flex-start;
-  gap: 0.625rem;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
-  border-radius: var(--border-radius);
-  background-color: color-mix(in srgb, var(--tone) 8%, transparent);
-}
-
-.dash-event-list .tone-danger { --tone: var(--bs-danger); }
-.dash-event-list .tone-warning { --tone: var(--bs-warning); }
-.dash-event-list .tone-success { --tone: var(--bs-success); }
-.dash-event-list .tone-accent { --tone: var(--accent-vivid); }
-.dash-event-list .tone-info { --tone: var(--bs-info); }
-
-.dash-event-dot {
-  flex-shrink: 0;
-  width: 0.5rem;
-  height: 0.5rem;
-  margin-top: 0.4rem;
-  border-radius: 2px;
-  background-color: var(--tone);
 }
 
 /* Drawing and run panel on top; metrics, chart and events along the bottom. */

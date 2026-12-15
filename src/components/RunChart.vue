@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { PHASES } from '../recorder.js';
+import { SENSORS } from '../store.js';
 
 const props = defineProps({ run: Object, sensor: String });
 
@@ -61,7 +62,7 @@ function point(event) {
     <svg
       :viewBox="`0 -4 ${W} ${H + 8}`"
       preserveAspectRatio="none"
-      class="w-100 border rounded d-block"
+      class="w-100 d-block run-chart-plot"
       style="height: 140px"
       role="img"
       :aria-label="`Tegangan ${sensor} selama rekaman`"
@@ -84,7 +85,7 @@ function point(event) {
         v-if="line"
         :d="line.d"
         fill="none"
-        stroke="var(--bs-primary)"
+        :stroke="`var(--series-${SENSORS.indexOf(sensor) + 1})`"
         stroke-width="2"
         stroke-linecap="round"
         vector-effect="non-scaling-stroke"
@@ -111,3 +112,10 @@ function point(event) {
     </div>
   </div>
 </template>
+
+<style>
+.run-chart-plot {
+  border-radius: var(--border-radius);
+  background-color: var(--surface-sunken);
+}
+</style>

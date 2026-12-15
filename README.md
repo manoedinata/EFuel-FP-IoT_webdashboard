@@ -150,7 +150,7 @@ while recording, and every row of a saved run from its table button. The CSV has
 
 The UI uses [Metis](https://github.com/puikinsh/Bootstrap-Admin-Template) (Bootstrap 5.3 admin
 template by Colorlib, MIT), restyled after a Dribbble IoT dashboard shot: warm off-white ground,
-orange accent, top tabs instead of the sidebar. Only the SCSS and the theme script were copied; the
+orange accent, top tabs instead of the sidebar (see `DESIGN.md`). Only the SCSS and the theme script were copied; the
 template's Alpine.js, Chart.js and demo pages were left out. The icon font is the template's
 Bootstrap Icons subset, so an icon class outside that subset renders as nothing: see
 `src/styles/scss/components/_bootstrap-icons-subset.scss` for the list.

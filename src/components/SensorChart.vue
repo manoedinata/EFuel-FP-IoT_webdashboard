@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 
-const props = defineProps({ name: String, history: Array });
+const props = defineProps({ name: String, history: Array, color: { type: String, default: 'var(--accent-vivid)' } });
 
 const W = 300;
 const H = 80;
@@ -27,15 +27,16 @@ const c = computed(() => {
     <svg
       :viewBox="`0 0 ${W} ${H}`"
       preserveAspectRatio="none"
-      class="w-100 border rounded"
+      class="w-100 sensor-chart-plot"
       role="img"
       :aria-label="`Tegangan ${name} selama ${c.minutes} menit terakhir`"
     >
       <polyline
         :points="c.points"
         fill="none"
-        stroke="var(--accent-vivid)"
-        stroke-width="1.5"
+        stroke-linejoin="round"
+        :stroke="color"
+        stroke-width="2"
         vector-effect="non-scaling-stroke"
       />
     </svg>
@@ -49,6 +50,11 @@ const c = computed(() => {
 <style>
 .sensor-chart svg {
   height: 120px;
+}
+
+.sensor-chart-plot {
+  border-radius: var(--border-radius);
+  background-color: var(--surface-sunken);
 }
 
 /* On a one-screen page (see layout/_main.scss) the charts take the height that is left. */

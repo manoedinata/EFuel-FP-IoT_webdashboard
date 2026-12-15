@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { state, setPump, refreshPump } from '../store.js';
 import { PUMP } from '../labels.js';
+import RigDiagram from '../components/RigDiagram.vue';
 
 const offline = computed(() => state.link === 'offline' || state.link === 'opening');
 
@@ -9,47 +10,49 @@ const status = computed(() => PUMP[state.pump] ?? PUMP.UNKNOWN);
 </script>
 
 <template>
-  <div class="row g-4">
-    <div class="col-12 col-xl-6">
-      <div class="card">
-        <div class="card-header d-flex flex-wrap align-items-center gap-2">
-          <span class="fw-semibold">Pompa</span>
-          <span class="badge" :class="status.css">{{ status.label }}</span>
+  <div class="page-split">
+    <section class="page-split-hero" aria-label="Alat">
+      <RigDiagram />
+    </section>
+
+    <div class="card">
+      <div class="card-body p-3">
+        <div class="card-head">
+          <h2>Pompa</h2>
           <button
-            class="btn btn-sm btn-outline-secondary ms-auto"
+            class="card-go border-0"
+            type="button"
+            title="Segarkan"
+            aria-label="Segarkan status pompa"
             :disabled="offline"
             @click="refreshPump"
           >
-            Segarkan
+            <i class="bi bi-arrow-clockwise"></i>
           </button>
         </div>
-        <div class="card-body">
-          <div class="btn-group" role="group" aria-label="Pompa">
-            <button
-              type="button"
-              class="btn"
-              :class="state.pump === 'OFF' ? 'btn-secondary' : 'btn-outline-secondary'"
-              :disabled="offline"
-              @click="setPump(false)"
-            >
-              <i class="bi bi-stop-fill me-1"></i>Matikan
-            </button>
-            <button
-              type="button"
-              class="btn"
-              :class="state.pump === 'ON' ? 'btn-success' : 'btn-outline-success'"
-              :disabled="offline"
-              @click="setPump(true)"
-            >
-              <i class="bi bi-play-fill me-1"></i>Nyalakan
-            </button>
-          </div>
-          <p class="form-text mb-0 mt-3">
-            Ini perintah terakhir board ke relay, bukan hasil pengukuran: tanpa 5 V di J1 relay
-            tidak bergerak, dan board tidak mengetahuinya. Pompa selalu mati setelah board menyala
-            ulang.
-          </p>
+
+        <p class="metric">
+          <span class="status-dot align-middle" :class="status.css.replace('text-bg-', 'bg-')"></span>{{ status.label }}
+        </p>
+
+        <div class="segmented" role="group" aria-label="Pompa">
+          <button type="button" :aria-pressed="state.pump === 'OFF'" :disabled="offline" @click="setPump(false)">
+            <i class="bi bi-stop-fill me-1"></i>Matikan
+          </button>
+          <button type="button" :aria-pressed="state.pump === 'ON'" :disabled="offline" @click="setPump(true)">
+            <i class="bi bi-play-fill me-1"></i>Nyalakan
+          </button>
         </div>
+
+        <ul class="notices mt-3">
+          <li class="notice tone-info">
+            <span>
+              Ini perintah terakhir board ke relay, bukan hasil pengukuran: tanpa 5 V di J1 relay
+              tidak bergerak, dan board tidak mengetahuinya. Pompa selalu mati setelah board
+              menyala ulang.
+            </span>
+          </li>
+        </ul>
       </div>
     </div>
   </div>

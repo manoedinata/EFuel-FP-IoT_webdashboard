@@ -20,8 +20,12 @@ async function submit() {
 
 <template>
   <main class="container py-5" style="max-width: 24rem">
-    <h1 class="h4 mb-3 text-primary-emphasis"><i class="bi bi-hdd me-2"></i>EFuel</h1>
-    <form class="card card-body" @submit.prevent="submit">
+    <h1 class="app-brand mb-1">
+      <span class="app-logo"><i class="bi bi-hdd"></i></span>
+      <span>EFuel</span>
+    </h1>
+    <p class="app-title mt-3">Masuk</p>
+    <form class="card card-body p-4" @submit.prevent="submit">
       <label class="form-label small mb-1" for="login-password">Kata sandi dasbor</label>
       <input
         id="login-password"
