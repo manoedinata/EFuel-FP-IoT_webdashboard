@@ -4,6 +4,7 @@ import Wifi from './views/Wifi.vue';
 import Pump from './views/Pump.vue';
 import Sensors from './views/Sensors.vue';
 import Acquisition from './views/Acquisition.vue';
+import Prediction from './views/Prediction.vue';
 import SerialLog from './components/SerialLog.vue';
 
 // Hash history: the built site is served from any subpath, with no server rewrites.
@@ -49,6 +50,14 @@ export const router = createRouter({
       meta: {
         title: 'Akuisisi data',
         description: 'Rekam data sensor berlabel, lalu unduh sebagai CSV.',
+      },
+    },
+    {
+      path: '/prediction',
+      component: Prediction,
+      meta: {
+        title: 'Prediksi',
+        description: 'Tebak isi gelas dari rekaman: air, bensin, atau campurannya.',
       },
     },
     {

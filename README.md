@@ -55,7 +55,7 @@ Reloading the page takes the port back without the picker, because the browser r
 ports this origin may open; pressing Disconnect clears that, and so does opening the page on
 another origin. The first connection always needs a click.
 
-Pages: `#/` read-only overview, `#/wifi`, `#/pump`, `#/sensors`, `#/acquisition`, `#/serial`. The connection stays open across pages,
+Pages: `#/` read-only overview, `#/wifi`, `#/pump`, `#/sensors`, `#/acquisition`, `#/prediction`, `#/serial`. The connection stays open across pages,
 because the connection lives in `src/store.js`, not in a component. Add a page by adding a route
 with `meta.title`, `meta.icon` and `meta.description` in `src/router.js`; the sidebar picks it up.
 
@@ -89,6 +89,17 @@ password logs everyone out. The page shows only the login form until then. `npm 
 Server settings live in Vercel's environment (Production, Preview, Development). `vercel dev`
 reads them from `.env` instead, which git ignores. It does not pass WebSocket upgrades to
 functions, so MQTT can be tried only on a deployment.
+
+## Prediction
+
+`#/prediction` guesses what was in the glass: water, fuel, or fuel mixed with water. It follows the
+run being recorded, with a first guess after 30 s of `sampel`, and can open any saved run or an uploaded CSV. The
+model is a random forest in `src/model.json`, trained by `ml/train.py` on recorded runs and
+evaluated by `src/predict.js` in the browser; nothing is sent anywhere. To update it, train again
+and copy `ml/model.json` over `src/model.json`.
+
+It reads the rise of MQ2, MQ3, MQ5 and MQ6 over the run's own baseline. It cannot tell Pertalite
+from Pertamax, and fuel on water without soap reads as fuel, because the fuel floats on top.
 
 ## Data acquisition
 
